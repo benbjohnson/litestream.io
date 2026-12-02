@@ -605,6 +605,15 @@ human-readable output that is colorized when written to a terminal. Logging
 </span>
  Setting <code>source</code> to <code>true</code> adds the source file
 and line number to each log record.</p>
+<p><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.19">
+    v0.5.19
+</span>
+ Compaction, retention, and restore structured
+log records report the LTX level under <code>ltx_level</code> (and the startup record
+reports the configured log level under <code>log_level</code>) rather than <code>level</code>,
+avoiding key collisions with <code>slog</code>&rsquo;s severity <code>level</code> attribute. Replica-client
+debug records for deleted LTX files nest the level under the client type (for
+example, <code>file.level</code> or <code>s3.level</code>).</p>
 <p>The defaults are shown below:</p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-yaml" data-lang="yaml"><span class="line"><span class="cl"><span class="nt">logging</span><span class="p">:</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">  </span><span class="nt">level</span><span class="p">:</span><span class="w"> </span><span class="l">info</span><span class="w">
@@ -667,13 +676,13 @@ later. A daemon started at <code>14:54:36</code> with a <code>5m</code> level re
 boundary at <code>14:55:00</code>, 24 seconds in.</li>
 </ul>
 <p>A daemon started at <code>09:16:48</code> with <code>30s</code> and <code>1m</code> levels produces the sequence
-below, abridged to the timestamp and level:</p>
-<pre tabindex="0"><code>09:16:50 compaction complete level=1     # immediate attempt at startup
-09:17:00 compaction complete level=2     # next 1m boundary
-09:17:00 compaction complete level=1     # next 30s boundary
-09:17:30 compaction complete level=1
-09:18:00 compaction complete level=2
-09:18:00 compaction complete level=1
+below, abridged to the timestamp and LTX level:</p>
+<pre tabindex="0"><code>09:16:50 compaction complete ltx_level=1     # immediate attempt at startup
+09:17:00 compaction complete ltx_level=2     # next 1m boundary
+09:17:00 compaction complete ltx_level=1     # next 30s boundary
+09:17:30 compaction complete ltx_level=1
+09:18:00 compaction complete ltx_level=2
+09:18:00 compaction complete ltx_level=1
 </code></pre><p>Because the interval is truncated against absolute time, the grid is anchored to
 UTC rather than to local time. In a timezone offset by a half hour, an hourly
 level is due at <code>:30</code> past each local hour.</p>
@@ -1304,7 +1313,17 @@ with <code>${...}</code>) and set <code>AWS_ACCESS_KEY_ID</code>, <code>AWS_SECR
 <p><code>bucket</code>—Specifies the name of the remote bucket to replicate to.</p>
 </li>
 <li>
-<p><code>path</code>—Specifies the path to use within the bucket.</p>
+<p><code>path</code>—Specifies the path to use within the bucket. <span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.19">
+    v0.5.19
+</span>
+
+When omitted (or using a bare bucket URL such as <code>s3://mybucket</code>), buckets
+with no existing root LTX files store LTX files under clean root keys
+(<code>0000/...</code>) instead of leading-slash or <code>./</code> keys. Existing replicas using
+legacy <code>./</code> or <code>/</code> root layouts are detected and preserved with a warning so
+upgrades do not orphan backup history; if multiple root layouts exist in the
+same bucket, Litestream returns an error. Set <code>path: &quot;.&quot;</code> explicitly if an IAM
+policy restricts access to <code>./*</code>.</p>
 </li>
 <li>
 <p><code>region</code>—Specifies the bucket&rsquo;s region. Only used for AWS S3 &amp; Backblaze B2.</p>
@@ -1829,7 +1848,16 @@ configured. All certificate files must be in PEM format.</p>
 <li><code>secret-access-key</code>—Alibaba Cloud AccessKey Secret. Can also use <code>OSS_ACCESS_KEY_SECRET</code> environment variable.</li>
 <li><code>bucket</code>—OSS bucket name</li>
 <li><code>region</code>—OSS region (e.g., cn-hangzhou, us-west-1)</li>
-<li><code>path</code>—Path within the bucket</li>
+<li><code>path</code>—Path within the bucket. <span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.19">
+    v0.5.19
+</span>
+ When omitted (or
+using a bare bucket URL such as <code>oss://mybucket</code>), buckets with no existing
+root LTX files store LTX files under clean root keys (<code>0000/...</code>) while
+existing legacy <code>./</code> or <code>/</code> root layouts are detected and preserved with a
+warning. If multiple root layouts exist in the same bucket, Litestream returns
+an error. Set <code>path: &quot;.&quot;</code> explicitly if an access policy restricts access to
+<code>./*</code>.</li>
 <li><code>part-size</code>—Part size for multipart uploads (default: 5MB)</li>
 <li><code>concurrency</code>—Number of parallel upload workers (default: 3)</li>
 </ul>
@@ -2352,7 +2380,7 @@ place.</p>
 </footer>
     
     <script src="https://litestream.io/main.f4006b8dd3163d19fa41adf9892089fe185101b404b96884ed2a22ec4e9cb0706759ecdb3f4520a1d37fc5ad7a90a8d90abfb30055a1ff67aefb5b2324355d12.js" integrity="sha512-9ABrjdMWPRn6Qa35iSCJ/hhRAbQEuWiE7Soi7E6csHBnWezbP0UgodN/xa16kKjZCr&#43;zAFWh/2eu&#43;1sjJDVdEg==" crossorigin="anonymous" defer></script>
-  <script src="https://litestream.io/index.min.231b497b4ccad5a60197d2169a48e5b25879e4419831d446ce74a107fb1d878d01d3a1b8a1a2483710022fe1fa1639f543f1accf1a2653501bfea1bd23dda77c.js" integrity="sha512-IxtJe0zK1aYBl9IWmkjlslh55EGYMdRGznShB/sdh40B06G4oaJINxACL&#43;H6Fjn1Q/GszxomU1Ab/qG9I92nfA==" crossorigin="anonymous" defer></script>
+  <script src="https://litestream.io/index.min.f45b3b4b18d7567d3089d1863f0a59451fd42a3ec2717faa6737c14c1aef34ee535386ce62c91650661f69ac32149fc54e2cfda246bb06e083f2bc05370fa15f.js" integrity="sha512-9Fs7SxjXVn0widGGPwpZRR/UKj7CcX&#43;qZzfBTBrvNO5TU4bOYskWUGYfaawyFJ/FTiz9oka7BuCD8rwFNw&#43;hXw==" crossorigin="anonymous" defer></script>
 
   </body>
 </html>

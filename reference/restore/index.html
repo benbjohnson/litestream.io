@@ -324,8 +324,8 @@ as on a development machine.</p>
     Incompatible with -f.
 
 -force
-    Overwrite an existing non-empty database file.
-    Required when the output path already exists and is not empty.
+    Overwrite an existing output database and SQLite sidecar files.
+    Required to remove sidecar files even when the output database is absent.
 
 -integrity-check MODE
     Run a post-restore integrity check on the database.
@@ -382,6 +382,16 @@ the settings that keep fine-grained endpoints available longer.</p>
 is eligible when its maximum TXID is at or below the requested TXID.
 <code>-timestamp</code> is exclusive: a file must have been created strictly before the
 requested timestamp, so a file created at exactly that instant is skipped.</p>
+<p><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.19">
+    v0.5.19
+</span>
+ Timestamp-based restores also verify LTX
+contiguity up to the restore target, matching latest restores. If a missing-TXID
+gap exists in the replica at or before the requested timestamp, <code>restore</code> fails
+with a <code>non-contiguous ltx files</code> error instead of silently stopping at an
+earlier transaction. Compacted files created at or after the target timestamp
+can still fill a gap in lower-level files, so normally compacted replicas
+restore as before.</p>
 <h2 id="conditional-restore-behavior">Conditional Restore Behavior<a href="#conditional-restore-behavior" class="anchor" aria-hidden="true">#</a> </h2>
 <h3 id="using--if-replica-exists">Using -if-replica-exists<a href="#using--if-replica-exists" class="anchor" aria-hidden="true">#</a> </h3>
 <p>The <code>-if-replica-exists</code> flag modifies the restore command&rsquo;s behavior when no
@@ -501,10 +511,20 @@ level  file                                      min_txid          max_txid     
  By default, the <code>restore</code> command will not
 overwrite an existing non-empty database file. This is a safety guard to prevent
 accidentally destroying a running database.</p>
-<p>If the output path already exists and is not empty (or if SQLite sidecar files
-like <code>-wal</code>, <code>-shm</code>, or <code>-journal</code> exist), the restore will fail with an error:</p>
+<p>If the output database already exists and is not empty, the restore fails with
+an error:</p>
 <pre tabindex="0"><code>cannot restore, output path already exists and is not empty: /path/to/db. Use -force to overwrite
-</code></pre><p>Use the <code>-force</code> flag to explicitly allow overwriting:</p>
+</code></pre><p>If any SQLite sidecar file (<code>-wal</code>, <code>-shm</code>, or <code>-journal</code>) exists at the output
+path, the restore fails with a sidecar error:</p>
+<pre tabindex="0"><code>cannot restore, SQLite sidecar path already exists: /path/to/db-wal. Use -force to overwrite
+</code></pre><p><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.19">
+    v0.5.19
+</span>
+ The sidecar check also runs when the main output
+database file does not exist, preventing orphaned <code>-wal</code>, <code>-shm</code>, or <code>-journal</code>
+files from being left behind next to a newly restored database.</p>
+<p>Use the <code>-force</code> flag to explicitly remove any existing output database and
+SQLite sidecar files before restoring:</p>
 <pre tabindex="0"><code>$ litestream restore -force -o /tmp/my.db s3://mybkt/my.db
 </code></pre><p>The <code>-if-db-not-exists</code> flag continues to work as before — it returns exit code
 0 if the database already exists, without attempting to overwrite. The <code>-force</code>
@@ -844,7 +864,7 @@ backup regardless of format.</p>
 </footer>
     
     <script src="https://litestream.io/main.f4006b8dd3163d19fa41adf9892089fe185101b404b96884ed2a22ec4e9cb0706759ecdb3f4520a1d37fc5ad7a90a8d90abfb30055a1ff67aefb5b2324355d12.js" integrity="sha512-9ABrjdMWPRn6Qa35iSCJ/hhRAbQEuWiE7Soi7E6csHBnWezbP0UgodN/xa16kKjZCr&#43;zAFWh/2eu&#43;1sjJDVdEg==" crossorigin="anonymous" defer></script>
-  <script src="https://litestream.io/index.min.231b497b4ccad5a60197d2169a48e5b25879e4419831d446ce74a107fb1d878d01d3a1b8a1a2483710022fe1fa1639f543f1accf1a2653501bfea1bd23dda77c.js" integrity="sha512-IxtJe0zK1aYBl9IWmkjlslh55EGYMdRGznShB/sdh40B06G4oaJINxACL&#43;H6Fjn1Q/GszxomU1Ab/qG9I92nfA==" crossorigin="anonymous" defer></script>
+  <script src="https://litestream.io/index.min.f45b3b4b18d7567d3089d1863f0a59451fd42a3ec2717faa6737c14c1aef34ee535386ce62c91650661f69ac32149fc54e2cfda246bb06e083f2bc05370fa15f.js" integrity="sha512-9Fs7SxjXVn0widGGPwpZRR/UKj7CcX&#43;qZzfBTBrvNO5TU4bOYskWUGYfaawyFJ/FTiz9oka7BuCD8rwFNw&#43;hXw==" crossorigin="anonymous" defer></script>
 
   </body>
 </html>

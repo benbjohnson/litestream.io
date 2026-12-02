@@ -1647,6 +1647,15 @@ Truncate Threshold Configuration guide</a>.</p>
 <li><code>sync error</code>: Replication issues</li>
 <li><code>checkpoint completed</code>: Successful WAL checkpoint</li>
 </ul>
+<p><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.19">
+    v0.5.19
+</span>
+ When filtering structured logs, compaction,
+retention, and restore records report the LTX level under <code>ltx_level</code> (and the
+startup record reports the configured log level as <code>log_level</code>), keeping <code>level</code>
+reserved for <code>slog</code> log severity (<code>DEBUG</code>, <code>INFO</code>, <code>WARN</code>, <code>ERROR</code>).
+Replica-client debug records for deleted LTX files nest the level under the
+client type (for example, <code>file.level</code> or <code>s3.level</code>).</p>
 <h2 id="ltx-replication-errors">LTX Replication Errors</h2>
 <p><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.7">
     v0.5.7
