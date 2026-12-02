@@ -56,7 +56,7 @@ export LITESTREAM_REPLICA_URL=s3://mybucket/db
 import sqlite3
 import litestream_vfs
 
-conn = sqlite3.connect(":memory:")
+conn = sqlite3.connect(":memory:", uri=True)
 litestream_vfs.load(conn)
 
 # Open a replica database
@@ -92,21 +92,26 @@ const { getLoadablePath } = require('litestream-vfs');
 
 const flags = sqlite3.OPEN_READWRITE | sqlite3.OPEN_CREATE | sqlite3.OPEN_URI;
 
-const db = new sqlite3.Database(':memory:', flags, () => {
-  db.loadExtension(getLoadablePath(), () => {
+const db = new sqlite3.Database(':memory:', flags, (err) => {
+  if (err) throw err;
+  db.loadExtension(getLoadablePath(), (err) => {
+    if (err) throw err;
     // Open a replica database
-    db.exec("ATTACH DATABASE 'file:replica.db?vfs=litestream' AS replica");
+    db.exec("ATTACH DATABASE 'file:replica.db?vfs=litestream' AS replica", (err) => {
+      if (err) throw err;
+    });
   });
 });
 ```
 
 The example uses the `sqlite3` package because the VFS is selected through a URI
-filename, and SQLite parses one only when the connection is opened with
-`SQLITE_OPEN_URI`. `better-sqlite3` does not set that flag and exposes no option
-to enable it, so it treats `file:replica.db?vfs=litestream` as a literal
-filename and attaches an empty database by that name. The `ATTACH` succeeds and
-leaves a file named `file:replica.db?vfs=litestream` in the working directory;
-the failure surfaces later as a missing-table error.
+filename, and SQLite parses one only when URI filenames are enabled (for example,
+with `SQLITE_OPEN_URI`). `better-sqlite3` does not enable URI filenames by
+default, so it treats `file:replica.db?vfs=litestream` as a literal filename and
+attaches an empty database by that name. Its only switch is the undocumented
+`SQLITE_USE_URI=1` environment variable, read when the module loads. Without it,
+the `ATTACH` succeeds and leaves a file named `file:replica.db?vfs=litestream`
+in the working directory; the failure surfaces later as a missing-table error.
 
 ### Ruby
 
