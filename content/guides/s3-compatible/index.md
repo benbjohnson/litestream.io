@@ -30,6 +30,7 @@ for most providers.
 | Scaleway | `*.scw.cloud` | `sign-payload: true` |
 | Cloudflare R2 | `*.r2.cloudflarestorage.com` | `sign-payload: true`, `concurrency: 2` |
 | Supabase Storage | `*.supabase.co` | `sign-payload: true`, `force-path-style: true` |
+| Neon Object Storage {{< since version="0.5.18" >}} | `*.storage.*.neon.tech` | `sign-payload: true`, `force-path-style: true` |
 | Tigris | `fly.storage.tigris.dev`, `t3.storage.dev` | `sign-payload: true`, disables MD5 |
 
 Auto-detection means you can use simpler configurations without worrying about
@@ -527,6 +528,58 @@ dbs:
 
 See the [Supabase Storage Guide](/guides/supabase/) for detailed setup instructions.
 
+### Neon Object Storage
+
+{{< since version="0.5.18" >}} [Neon Object Storage](https://neon.com/docs/storage/overview)
+provides branch-aware, S3-compatible object storage built into Neon. Each Neon
+branch has its own storage endpoint, so the endpoint selects which branch
+Litestream replicates to.
+
+**Configuration:**
+
+```yaml
+dbs:
+  - path: /path/to/db
+    replica:
+      url: s3://mybucket.br-cool-darkness-a1b2c3d4.storage.c-6.us-east-2.aws.neon.tech/db
+      access-key-id: ${NEON_ACCESS_KEY_ID}
+      secret-access-key: ${NEON_SECRET_ACCESS_KEY}
+```
+
+Or pass the branch endpoint and region explicitly:
+
+```yaml
+dbs:
+  - path: /path/to/db
+    replica:
+      url: s3://mybucket/db?endpoint=https://br-cool-darkness-a1b2c3d4.storage.c-6.us-east-2.aws.neon.tech&region=us-east-2
+      access-key-id: ${NEON_ACCESS_KEY_ID}
+      secret-access-key: ${NEON_SECRET_ACCESS_KEY}
+```
+
+**Notes:**
+
+- Endpoint format:
+  `https://<BRANCH_ID>.storage.<CELL>.<REGION>.<CLOUD>.neon.tech` (for example,
+  `https://br-cool-darkness-a1b2c3d4.storage.c-6.us-east-2.aws.neon.tech`)
+- Litestream v0.5.18+ automatically detects `*.storage.*.neon.tech` endpoints
+  and sets `sign-payload: true` and `force-path-style: true`; you can omit
+  these settings
+- When the bucket name is prefixed to the branch endpoint host in the replica
+  URL, Litestream also extracts `region` from the host automatically. When you
+  pass `endpoint` explicitly, also set `region` to the branch's region
+  (otherwise requests default to `us-east-1`)
+- Create a bucket with
+  `neon buckets create <name> --project-id <project> --branch <branch>`
+- Create S3 credentials with
+  `neon credentials create --project-id <project> --branch <branch> --scope storage:read --scope storage:write`
+  (use the credential token ID `nak_...` as `access-key-id` and
+  `s3_secret_access_key` as `secret-access-key`)
+- Child branches inherit a copy-on-write snapshot of the parent branch's
+  buckets, so `litestream restore` against a child branch endpoint reads the
+  replica as it existed when the branch was created, and writes on either
+  branch stay isolated
+
 ### Filebase
 
 [Filebase](https://filebase.com/) provides S3-compatible access to decentralized
@@ -575,6 +628,7 @@ automatically configured in Litestream v0.5.0+ based on the endpoint URL.
 | Vultr | Yes | Yes | No | — |
 | Scaleway | Yes | Yes | No | ✓ |
 | Supabase | Yes | Optional | Auto | ✓ |
+| Neon Object Storage | Yes | Auto from prefixed host; set with explicit endpoint | Auto | ✓ (v0.5.18+) |
 | Tigris | Yes | `auto` | No | ✓ |
 | Filebase | Yes | `us-east-1` | Auto | ✓ |
 
