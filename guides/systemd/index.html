@@ -215,6 +215,16 @@ Prerequisites This guide assumes you have read the Getting Started tutorial alre
     <li><a href="#writing-to-our-database">Writing to our database</a></li>
     <li><a href="#simulating-a-disaster">Simulating a disaster</a></li>
     <li><a href="#restoring-our-database">Restoring our database</a></li>
+    <li><a href="#optional-systemd-hardening">Optional systemd hardening</a>
+      <ul>
+        <li><a href="#requirements">Requirements</a></li>
+        <li><a href="#example-drop-in">Example drop-in</a></li>
+        <li><a href="#adapting-readwritepaths-and-permissions">Adapting <code>ReadWritePaths</code> and permissions</a></li>
+        <li><a href="#caveats-for--exec-and-credential-helpers">Caveats for <code>-exec</code> and credential helpers</a></li>
+        <li><a href="#installing-and-validating-the-drop-in">Installing and validating the drop-in</a></li>
+        <li><a href="#additional-restrictions">Additional restrictions</a></li>
+      </ul>
+    </li>
     <li><a href="#further-reading">Further reading</a></li>
     <li><a href="#see-also">See Also</a></li>
   </ul>
@@ -303,7 +313,132 @@ recent copy it has from its S3 replica.</p>
 <pre tabindex="0"><code>SELECT * FROM friends;
 Cory
 Kelly
-</code></pre><h2 id="further-reading">Further reading<a href="#further-reading" class="anchor" aria-hidden="true">#</a> </h2>
+</code></pre><h2 id="optional-systemd-hardening">Optional systemd hardening<a href="#optional-systemd-hardening" class="anchor" aria-hidden="true">#</a> </h2>
+<p><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.19">
+    v0.5.19
+</span>
+ The packaged <code>litestream.service</code> keeps its
+existing defaults. Hardening is opt-in via a systemd drop-in because database
+locations, replica destinations, permissions, credential helpers, and commands
+launched with <code>-exec</code> vary between installations.</p>
+<p>Release archives include an example drop-in at
+<code>etc/litestream-hardening.conf.example</code> and a hardening guide at
+<code>docs/SYSTEMD.md</code>. Debian (<code>.deb</code>) and RPM (<code>.rpm</code>) packages install them at
+<code>/usr/share/doc/litestream/examples/litestream-hardening.conf.example</code> and
+<code>/usr/share/doc/litestream/SYSTEMD.md</code>. Package installation does not enable the
+example automatically.</p>
+<h3 id="requirements">Requirements<a href="#requirements" class="anchor" aria-hidden="true">#</a> </h3>
+<p>The example drop-in requires <strong>systemd 235 or newer</strong> (232 for everything
+except <code>LockPersonality=</code>) and a system service with mount namespace support.
+Confirm support on the target host with <code>systemd --version</code> and
+<code>systemd-analyze verify</code>; unknown directives are not evidence that confinement
+is active. See the
+<a href="https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html">systemd.exec</a>
+manual for directive semantics and platform requirements.</p>
+<h3 id="example-drop-in">Example drop-in<a href="#example-drop-in" class="anchor" aria-hidden="true">#</a> </h3>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-ini" data-lang="ini"><span class="line"><span class="cl"><span class="k">[Service]</span>
+</span></span><span class="line"><span class="cl"><span class="na">NoNewPrivileges</span><span class="o">=</span><span class="s">true</span>
+</span></span><span class="line"><span class="cl"><span class="na">ProtectSystem</span><span class="o">=</span><span class="s">strict</span>
+</span></span><span class="line"><span class="cl"><span class="na">ReadWritePaths</span><span class="o">=</span><span class="s">/var/lib/myapp /var/lib/litestream</span>
+</span></span><span class="line"><span class="cl"><span class="na">ProtectKernelTunables</span><span class="o">=</span><span class="s">true</span>
+</span></span><span class="line"><span class="cl"><span class="na">ProtectKernelModules</span><span class="o">=</span><span class="s">true</span>
+</span></span><span class="line"><span class="cl"><span class="na">ProtectControlGroups</span><span class="o">=</span><span class="s">true</span>
+</span></span><span class="line"><span class="cl"><span class="na">LockPersonality</span><span class="o">=</span><span class="s">true</span>
+</span></span><span class="line"><span class="cl"><span class="na">RestrictRealtime</span><span class="o">=</span><span class="s">true</span>
+</span></span></code></pre></div><h3 id="adapting-readwritepaths-and-permissions">Adapting <code>ReadWritePaths</code> and permissions<a href="#adapting-readwritepaths-and-permissions" class="anchor" aria-hidden="true">#</a> </h3>
+<p>Read the example before installing it. The <code>ReadWritePaths</code> values
+(<code>/var/lib/myapp</code> and <code>/var/lib/litestream</code>) are placeholders that must be
+replaced with existing directories for your deployment. For the <code>friends.db</code>
+example above, set <code>ReadWritePaths=/home/MYUSER</code>. <code>ProtectSystem=strict</code>
+makes the filesystem read-only except for explicitly writable paths and
+systemd&rsquo;s API filesystem exceptions.</p>
+<p>Include every directory that Litestream or its child processes must write to:</p>
+<ul>
+<li>Each database&rsquo;s parent directory, including its <code>-wal</code>, <code>-shm</code>, and default
+<code>.&lt;database&gt;-litestream</code> metadata directory.</li>
+<li>Any custom <code>meta-path</code> or <code>meta-dir</code> directory and each local file replica
+directory.</li>
+<li>Directories for the control socket, temporary files, restore output, and logs
+or other files written by the <code>-exec</code> command or credential helpers, as
+applicable. If you enable the control socket, consider setting
+<code>RuntimeDirectory=litestream</code> in the drop-in and
+<code>socket.path: /run/litestream/litestream.sock</code> instead of granting write
+access to all of <code>/run</code>.</li>
+</ul>
+<div class="alert alert-warning d-flex" role="alert">
+  <div class="flex-shrink-1 alert-icon">⚠️</div>
+  <div class="w-100">Allowing only the database file path is insufficient: SQLite and Litestream create and rename adjacent files. Create all listed directories before starting the service, and remember that systemd filesystem allowlists do not grant Unix ownership or permission access.</div>
+</div>
+<p>The example keeps the service&rsquo;s existing user, groups, capabilities, umask,
+network access, and <code>/proc</code> visibility. To run as an unprivileged account, set
+<code>User=</code> and <code>Group=</code> in the drop-in and grant that account read/write access to
+the database directories and access to its replica credentials. Verify that your
+application can still write to the database and its <code>-wal</code> and <code>-shm</code> files.</p>
+<h3 id="caveats-for--exec-and-credential-helpers">Caveats for <code>-exec</code> and credential helpers<a href="#caveats-for--exec-and-credential-helpers" class="anchor" aria-hidden="true">#</a> </h3>
+<p>All confinement directives are inherited by commands launched with <code>-exec</code>,
+credential helpers, and their child processes:</p>
+<ul>
+<li><code>NoNewPrivileges=true</code> prevents gaining privileges through setuid executables
+or file capabilities.</li>
+<li>Kernel protection directives (<code>ProtectKernelTunables</code>, <code>ProtectKernelModules</code>,
+<code>ProtectControlGroups</code>), <code>LockPersonality</code>, and <code>RestrictRealtime</code> can also
+affect child programs.</li>
+</ul>
+<p>Test the drop-in with your actual application, <code>-exec</code> command, and credential
+helpers before rolling it out to production.</p>
+<h3 id="installing-and-validating-the-drop-in">Installing and validating the drop-in<a href="#installing-and-validating-the-drop-in" class="anchor" aria-hidden="true">#</a> </h3>
+<p>Copy <code>litestream-hardening.conf.example</code> from
+<code>/usr/share/doc/litestream/examples/</code> (or from <code>etc/</code> in the release archive),
+adapt <code>ReadWritePaths</code> for your directories, and install it on the target Linux
+host:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-sh" data-lang="sh"><span class="line"><span class="cl">cp /usr/share/doc/litestream/examples/litestream-hardening.conf.example .
+</span></span><span class="line"><span class="cl"><span class="c1"># Edit litestream-hardening.conf.example to set ReadWritePaths for your host</span>
+</span></span><span class="line"><span class="cl">sudo install -d -m <span class="m">0755</span> /etc/systemd/system/litestream.service.d
+</span></span><span class="line"><span class="cl">sudo install -m <span class="m">0644</span> litestream-hardening.conf.example /etc/systemd/system/litestream.service.d/hardening.conf
+</span></span><span class="line"><span class="cl">sudo systemctl daemon-reload
+</span></span><span class="line"><span class="cl">systemd-analyze verify litestream.service
+</span></span><span class="line"><span class="cl">systemctl cat litestream.service
+</span></span><span class="line"><span class="cl">sudo systemctl restart litestream.service
+</span></span><span class="line"><span class="cl">journalctl -u litestream.service
+</span></span></code></pre></div><p>After restarting the service:</p>
+<ol>
+<li>Verify that transactions replicate to your configured destination.</li>
+<li>Restore into a separate allowed directory and check the restored database.</li>
+<li>Exercise any configured <code>-exec</code> command, credential helper, and control
+socket client.</li>
+<li>Check <code>journalctl -u litestream.service</code> for permission, read-only
+filesystem, and namespace errors.</li>
+</ol>
+<p>A <code>systemd-analyze security litestream.service</code> score alone does not establish
+that replication or recovery works.</p>
+<p>To disable the drop-in while preserving any other drop-ins, rename
+<code>hardening.conf</code> to <code>hardening.conf.disabled</code>, reload systemd, and restart the
+service:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-sh" data-lang="sh"><span class="line"><span class="cl">sudo mv /etc/systemd/system/litestream.service.d/hardening.conf <span class="se">\
+</span></span></span><span class="line"><span class="cl"><span class="se"></span>  /etc/systemd/system/litestream.service.d/hardening.conf.disabled
+</span></span><span class="line"><span class="cl">sudo systemctl daemon-reload
+</span></span><span class="line"><span class="cl">sudo systemctl restart litestream.service
+</span></span></code></pre></div><h3 id="additional-restrictions">Additional restrictions<a href="#additional-restrictions" class="anchor" aria-hidden="true">#</a> </h3>
+<p>The following stricter directives are deliberately omitted from the example
+drop-in. Add them only after validating replication, restore, and application
+behavior on your deployment:</p>
+<ul>
+<li><code>PrivateTmp=true</code> — gives the service and its child processes a private
+<code>/tmp</code> and <code>/var/tmp</code>, which can hide a control socket or application files
+from external clients.</li>
+<li><code>ProtectHome=true</code> — can hide databases or credentials stored in home
+directories.</li>
+<li><code>ProcSubset=pid</code> — hides system information used by process metrics.</li>
+<li><code>RestrictSUIDSGID=true</code> — can prevent creation of setgid metadata directories.</li>
+<li><code>SystemCallFilter</code> and <code>RestrictAddressFamilies</code> — can break child programs
+or credential and network helpers; the <code>@system-service</code> syscall group
+requires systemd 239 or newer.</li>
+<li><code>MemoryDenyWriteExecute=true</code> — can break <code>-exec</code> commands that use a JIT
+runtime.</li>
+<li><code>CapabilityBoundingSet</code> and a restrictive <code>UMask</code> — can change database
+access, restored-file permissions, or application behavior.</li>
+</ul>
+<h2 id="further-reading">Further reading<a href="#further-reading" class="anchor" aria-hidden="true">#</a> </h2>
 <p>You now have a production-ready replication setup using SQLite and Litestream.
 Please see the <a href="/reference">Reference</a> section for more configuration options.</p>
 <h2 id="see-also">See Also<a href="#see-also" class="anchor" aria-hidden="true">#</a> </h2>
