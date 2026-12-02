@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>Reference on </title>
+    <title>Reference on Litestream</title>
     <link>https://litestream.io/reference/</link>
-    <description>Recent content in Reference on </description>
+    <description>Recent content in Reference on Litestream</description>
     <generator>Hugo -- gohugo.io</generator>
     <language>en-US</language>
     <lastBuildDate>Mon, 01 Feb 2021 00:00:00 +0000</lastBuildDate>
@@ -77,83 +77,6 @@
       <pubDate>Fri, 20 Feb 2026 00:00:00 +0000</pubDate>
       <guid>https://litestream.io/reference/sync/</guid>
       <description>v0.5.9 The sync command forces an immediate WAL-to-LTX sync for a database managed by the Litestream daemon. By default it triggers the sync and returns immediately (fire-and-forget). With the -wait flag it blocks until the sync completes, including remote replication.&#xA;The sync command communicates with a running litestream replicate process over the IPC control socket. The daemon must already be running with the control socket enabled. The socket is disabled by default; enable it by setting enabled: true in the socket block of the configuration file.</description>
-    </item>
-    <item>
-      <title>Command: info</title>
-      <link>https://litestream.io/reference/info/</link>
-      <pubDate>Thu, 28 May 2026 00:00:00 +0000</pubDate>
-      <guid>https://litestream.io/reference/info/</guid>
-      <description>v0.5.8 The info command displays information about a running Litestream daemon, including version, process ID, uptime, and the number of databases being managed.&#xA;The info command communicates with a running litestream replicate process over the IPC control socket. The daemon must already be running with the control socket enabled. The socket is disabled by default; enable it by setting enabled: true in the socket block of the configuration file.</description>
-    </item>
-    <item>
-      <title>Command: list</title>
-      <link>https://litestream.io/reference/list/</link>
-      <pubDate>Thu, 28 May 2026 00:00:00 +0000</pubDate>
-      <guid>https://litestream.io/reference/list/</guid>
-      <description>v0.5.8 The list command displays all databases currently managed by a running Litestream daemon, along with their replication status and last sync time.&#xA;The list command communicates with a running litestream replicate process over the IPC control socket. The daemon must already be running with the control socket enabled. The socket is disabled by default; enable it by setting enabled: true in the socket block of the configuration file.</description>
-    </item>
-    <item>
-      <title>IPC Endpoints</title>
-      <link>https://litestream.io/reference/ipc/</link>
-      <pubDate>Thu, 12 Feb 2026 00:00:00 +0000</pubDate>
-      <guid>https://litestream.io/reference/ipc/</guid>
-      <description>v0.5.7 Litestream exposes IPC (Inter-Process Communication) endpoints via a Unix domain socket. These endpoints allow local tools and scripts to query database status and collect profiling data without exposing an HTTP port.&#xA;Enabling the Socket The control socket is disabled by default. Enable it with a socket block in your configuration file:&#xA;socket: enabled: true # default: false path: /var/run/litestream.sock permissions: 0600 The path defaults to /var/run/litestream.sock and permissions defaults to 0600.</description>
-    </item>
-    <item>
-      <title>Command: reset</title>
-      <link>https://litestream.io/reference/reset/</link>
-      <pubDate>Sun, 01 Feb 2026 00:00:00 +0000</pubDate>
-      <guid>https://litestream.io/reference/reset/</guid>
-      <description>v0.5.7 The reset command clears local Litestream state for a database, forcing a fresh snapshot on the next replication sync. This is useful for recovering from corrupted or missing LTX files without modifying the database itself.&#xA;The reset command only removes Litestream&amp;rsquo;s internal tracking files from the metadata directory (.db-litestream). It does not modify, delete, or otherwise alter your SQLite database file.&#xA;Usage litestream reset [arguments] DB_PATH Arguments -dry-run Print the local LTX files that would be removed without deleting anything.</description>
-    </item>
-    <item>
-      <title>Command: register</title>
-      <link>https://litestream.io/reference/register/</link>
-      <pubDate>Thu, 28 May 2026 00:00:00 +0000</pubDate>
-      <guid>https://litestream.io/reference/register/</guid>
-      <description>v0.5.8 The register command dynamically adds a database to a running Litestream daemon without requiring a restart. This enables runtime database management for applications that create databases on-the-fly.&#xA;The register command communicates with a running litestream replicate process over the IPC control socket. The daemon must already be running with the control socket enabled. The socket is disabled by default; enable it by setting enabled: true in the socket block of the configuration file.</description>
-    </item>
-    <item>
-      <title>Command: unregister</title>
-      <link>https://litestream.io/reference/unregister/</link>
-      <pubDate>Thu, 28 May 2026 00:00:00 +0000</pubDate>
-      <guid>https://litestream.io/reference/unregister/</guid>
-      <description>v0.5.8 The unregister command dynamically removes a database from a running Litestream daemon without requiring a restart. Before completing, it performs a final sync to ensure all data is replicated.&#xA;The unregister command communicates with a running litestream replicate process over the IPC control socket. The daemon must already be running with the control socket enabled. The socket is disabled by default; enable it by setting enabled: true in the socket block of the configuration file.</description>
-    </item>
-    <item>
-      <title>Command: start</title>
-      <link>https://litestream.io/reference/start/</link>
-      <pubDate>Thu, 28 May 2026 00:00:00 +0000</pubDate>
-      <guid>https://litestream.io/reference/start/</guid>
-      <description>v0.5.7 The start command resumes replication for a database that was previously stopped via the stop command. The database must already be registered with the daemon.&#xA;The start command communicates with a running litestream replicate process over the IPC control socket. The daemon must already be running with the control socket enabled. The socket is disabled by default; enable it by setting enabled: true in the socket block of the configuration file.</description>
-    </item>
-    <item>
-      <title>Command: stop</title>
-      <link>https://litestream.io/reference/stop/</link>
-      <pubDate>Thu, 28 May 2026 00:00:00 +0000</pubDate>
-      <guid>https://litestream.io/reference/stop/</guid>
-      <description>v0.5.7 The stop command pauses replication for a database without removing it from the daemon. The database remains registered and can be resumed with the start command. Before stopping, it performs a final sync to ensure all data is replicated.&#xA;The stop command communicates with a running litestream replicate process over the IPC control socket. The daemon must already be running with the control socket enabled. The socket is disabled by default; enable it by setting enabled: true in the socket block of the configuration file.</description>
-    </item>
-    <item>
-      <title>JSON Output Reference</title>
-      <link>https://litestream.io/reference/json-output/</link>
-      <pubDate>Thu, 28 May 2026 00:00:00 +0000</pubDate>
-      <guid>https://litestream.io/reference/json-output/</guid>
-      <description>Litestream commands that accept -json write a JSON document to stdout. This reference documents the stable output schemas and shared conventions for CLI consumers.&#xA;Shared Conventions Stable Contract The fields documented on this page are the stable output contract for CLI consumers. New fields may be added in future releases, so consumers must ignore unknown fields. Existing fields will not be removed or change type within a major version.&#xA;Empty Arrays v0.</description>
-    </item>
-    <item>
-      <title>Command: version</title>
-      <link>https://litestream.io/reference/version/</link>
-      <pubDate>Mon, 01 Feb 2021 00:00:00 +0000</pubDate>
-      <guid>https://litestream.io/reference/version/</guid>
-      <description>The version command prints the version of the binary.&#xA;Usage litestream version </description>
-    </item>
-    <item>
-      <title>Command: wal</title>
-      <link>https://litestream.io/reference/wal/</link>
-      <pubDate>Mon, 01 Feb 2021 00:00:00 +0000</pubDate>
-      <guid>https://litestream.io/reference/wal/</guid>
-      <description>⚠️ The wal command has been deprecated in v0.5.0 and replaced with the ltx command. The wal command is a deprecated alias for the ltx command. Running it prints a deprecation warning and then executes ltx with the same arguments:&#xA;$ litestream wal /var/lib/db Warning: &amp;#39;wal&amp;#39; command is deprecated, please use &amp;#39;ltx&amp;#39; instead It accepts only the ltx flags (-config, -no-expand-env, -level, -json). See the ltx command reference for usage, arguments, and examples.</description>
     </item>
   </channel>
 </rss>
