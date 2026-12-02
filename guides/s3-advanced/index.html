@@ -20,7 +20,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://litestream.io/images/twitter-image.png">
 <meta name="twitter:title" content="S3 Advanced Configuration">
-<meta name="twitter:description" content="This guide covers advanced S3 configuration options, including multipart upload tuning and storage classes. These settings control how Litestream uploads data to S3 and S3-compatible storage services.
+<meta name="twitter:description" content="This guide covers advanced S3 configuration options, including multipart upload tuning, storage classes, and custom CA certificates. These settings control how Litestream uploads data to and connects with S3 and S3-compatible storage services.
 v0.5.3 Part size and concurrency configuration options were added in Litestream v0.5.3.
 Overview When Litestream uploads files to S3, it uses multipart uploads for efficient data transfer. Two key settings control this behavior:
 Part Size: The size of each chunk uploaded to S3 Concurrency: The number of parts uploaded simultaneously Understanding these settings helps you optimize performance for your specific network conditions, storage provider, and resource constraints.">
@@ -243,6 +243,7 @@ Part Size: The size of each chunk uploaded to S3 Concurrency: The number of part
         <li><a href="#retention-caveats">Retention Caveats</a></li>
       </ul>
     </li>
+    <li><a href="#custom-ca-certificates">Custom CA Certificates</a></li>
     <li><a href="#troubleshooting">Troubleshooting</a>
       <ul>
         <li><a href="#upload-failures-with-small-part-size">Upload Failures with Small Part Size</a></li>
@@ -269,8 +270,9 @@ Part Size: The size of each chunk uploaded to S3 Concurrency: The number of part
 		<h1>S3 Advanced Configuration</h1>
 			<p class="lead"></p>
 			<p>This guide covers advanced S3 configuration options, including multipart upload
-tuning and storage classes. These settings control how Litestream uploads data
-to S3 and S3-compatible storage services.</p>
+tuning, storage classes, and custom CA certificates. These settings control how
+Litestream uploads data to and connects with S3 and S3-compatible storage
+services.</p>
 <p><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.3">
     v0.5.3
 </span>
@@ -526,6 +528,46 @@ fees apply to the full restore size.</li>
 can be read, so <code>litestream restore</code> fails against them.</p>
 <p>S3-compatible providers support different storage class values — check your
 provider&rsquo;s documentation before setting this option.</p>
+<h2 id="custom-ca-certificates">Custom CA Certificates<a href="#custom-ca-certificates" class="anchor" aria-hidden="true">#</a> </h2>
+<p><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.19">
+    v0.5.19
+</span>
+ When connecting to an internal or self-hosted
+S3-compatible endpoint that uses a private certificate authority or self-signed
+certificate, set <code>ca-file</code> to a PEM-encoded CA certificate bundle instead of
+disabling TLS verification with <code>skip-verify</code>:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-yaml" data-lang="yaml"><span class="line"><span class="cl"><span class="nt">dbs</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span>- <span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l">/path/to/db</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">replica</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l">s3</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">bucket</span><span class="p">:</span><span class="w"> </span><span class="l">mybucket</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l">db</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">endpoint</span><span class="p">:</span><span class="w"> </span><span class="l">https://minio.internal:9000</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">ca-file</span><span class="p">:</span><span class="w"> </span><span class="l">/etc/ssl/certs/internal-ca.pem</span><span class="w">
+</span></span></span></code></pre></div><p>You can also set <code>ca-file</code> as a top-level
+<a href="/guides/global-defaults/">global replica default</a> or pass it as a URL query
+parameter using either <code>ca-file</code> or <code>caFile</code>:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-yaml" data-lang="yaml"><span class="line"><span class="cl"><span class="nt">dbs</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span>- <span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l">/path/to/db</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">replica</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">url</span><span class="p">:</span><span class="w"> </span><span class="l">s3://mybucket/db?endpoint=https://minio.internal:9000&amp;ca-file=/etc/ssl/certs/internal-ca.pem</span><span class="w">
+</span></span></span></code></pre></div><p>Key behaviors:</p>
+<ul>
+<li><strong>Appends to system roots</strong>: Certificates from <code>ca-file</code> are added to the
+system certificate pool rather than replacing it.</li>
+<li><strong>Path expansion</strong>: Leading <code>~</code> paths (such as <code>~/certs/ca.pem</code>) are expanded
+to the current user&rsquo;s home directory.</li>
+<li><strong>YAML precedence</strong>: If both the YAML <code>ca-file</code> setting and a URL query
+parameter are specified, the YAML setting takes precedence.</li>
+<li><strong>Scoped to S3 requests</strong>: The custom CA bundle applies only to S3 service
+calls (including bucket region lookup); AWS credential providers (STS, IMDS,
+SSO) continue using default system TLS verification.</li>
+<li><strong>Validation on startup</strong>: Litestream returns an error if <code>ca-file</code> cannot be
+read or contains no valid PEM certificates.</li>
+<li><strong>Interaction with <code>skip-verify</code></strong>: If <code>skip-verify: true</code> is also set,
+certificate verification stays disabled, though <code>ca-file</code> is still read and
+validated as a PEM file at startup.</li>
+</ul>
 <h2 id="troubleshooting">Troubleshooting<a href="#troubleshooting" class="anchor" aria-hidden="true">#</a> </h2>
 <h3 id="upload-failures-with-small-part-size">Upload Failures with Small Part Size<a href="#upload-failures-with-small-part-size" class="anchor" aria-hidden="true">#</a> </h3>
 <p>If you see errors about part size being too small, ensure your <code>part-size</code>
@@ -625,7 +667,7 @@ AWS S3 supports this natively. Check your provider&rsquo;s documentation for
 </footer>
     
     <script src="https://litestream.io/main.f4006b8dd3163d19fa41adf9892089fe185101b404b96884ed2a22ec4e9cb0706759ecdb3f4520a1d37fc5ad7a90a8d90abfb30055a1ff67aefb5b2324355d12.js" integrity="sha512-9ABrjdMWPRn6Qa35iSCJ/hhRAbQEuWiE7Soi7E6csHBnWezbP0UgodN/xa16kKjZCr&#43;zAFWh/2eu&#43;1sjJDVdEg==" crossorigin="anonymous" defer></script>
-  <script src="https://litestream.io/index.min.924eabde94dfb70c5b831048cb9e4e3e71ebd95da846d200d21f99fdc43eba74ae683464a723c10b52225807dc0f557ca23d54c83e2950120df53c8fd8b87805.js" integrity="sha512-kk6r3pTftwxbgxBIy55OPnHr2V2oRtIA0h&#43;Z/cQ&#43;unSuaDRkpyPBC1IiWAfcD1V8oj1UyD4pUBIN9TyP2Lh4BQ==" crossorigin="anonymous" defer></script>
+  <script src="https://litestream.io/index.min.231b497b4ccad5a60197d2169a48e5b25879e4419831d446ce74a107fb1d878d01d3a1b8a1a2483710022fe1fa1639f543f1accf1a2653501bfea1bd23dda77c.js" integrity="sha512-IxtJe0zK1aYBl9IWmkjlslh55EGYMdRGznShB/sdh40B06G4oaJINxACL&#43;H6Fjn1Q/GszxomU1Ab/qG9I92nfA==" crossorigin="anonymous" defer></script>
 
   </body>
 </html>

@@ -235,6 +235,7 @@ Automatic Provider Detection New in v0.5.0: Litestream automatically detects S3-
     <li><a href="#advanced-configuration-options">Advanced Configuration Options</a>
       <ul>
         <li><a href="#force-path-style">force-path-style</a></li>
+        <li><a href="#ca-file">ca-file</a></li>
         <li><a href="#skip-verify">skip-verify</a></li>
         <li><a href="#performance-tuning">Performance Tuning</a></li>
       </ul>
@@ -398,7 +399,8 @@ infrastructure.</p>
 <li>Create access keys in the MinIO Console before configuring Litestream</li>
 <li>The <code>region</code> field is optional; MinIO ignores the value. Set <code>us-east-1</code> if
 your tooling requires one</li>
-<li>For self-signed certificates, add <code>skip-verify: true</code> (not for production)</li>
+<li>For private CA or self-signed certificates, set <code>ca-file</code> to your PEM-encoded
+CA bundle (or <code>skip-verify: true</code> for local development only)</li>
 <li>Default credentials for new installations are <code>minioadmin</code>/<code>minioadmin</code></li>
 </ul>
 <p>See the <a href="/reference/config/#minio-configuration">Configuration Reference</a> for
@@ -990,7 +992,23 @@ controlled:</p>
 </span></span></span><span class="line"><span class="cl"><span class="w">  </span><span class="nt">bucket</span><span class="p">:</span><span class="w"> </span><span class="l">mybucket</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">  </span><span class="nt">endpoint</span><span class="p">:</span><span class="w"> </span><span class="l">s3.provider.com</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">  </span><span class="nt">force-path-style</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="w">
-</span></span></span></code></pre></div><h3 id="skip-verify">skip-verify<a href="#skip-verify" class="anchor" aria-hidden="true">#</a> </h3>
+</span></span></span></code></pre></div><h3 id="ca-file">ca-file<a href="#ca-file" class="anchor" aria-hidden="true">#</a> </h3>
+<p><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.19">
+    v0.5.19
+</span>
+ Specify a PEM-encoded CA certificate bundle to
+verify self-signed or private CA certificates on internal S3-compatible
+endpoints without disabling TLS verification:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-yaml" data-lang="yaml"><span class="line"><span class="cl"><span class="nt">replica</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l">s3</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span><span class="nt">bucket</span><span class="p">:</span><span class="w"> </span><span class="l">mybucket</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span><span class="nt">endpoint</span><span class="p">:</span><span class="w"> </span><span class="l">https://minio.internal:9000</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span><span class="nt">ca-file</span><span class="p">:</span><span class="w"> </span><span class="l">/etc/ssl/certs/internal-ca.pem</span><span class="w">
+</span></span></span></code></pre></div><p>Certificates in <code>ca-file</code> are appended to the system trust store, and paths
+support <code>~</code> expansion. You can also pass the CA bundle via the <code>ca-file</code> (or
+<code>caFile</code>) URL query parameter:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-sh" data-lang="sh"><span class="line"><span class="cl">litestream restore -o /path/to/db <span class="s2">&#34;s3://mybucket/db?endpoint=https://minio.internal:9000&amp;ca-file=/etc/ssl/certs/internal-ca.pem&#34;</span>
+</span></span></code></pre></div><h3 id="skip-verify">skip-verify<a href="#skip-verify" class="anchor" aria-hidden="true">#</a> </h3>
 <p>Disable TLS certificate verification for self-signed certificates (development
 only):</p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-yaml" data-lang="yaml"><span class="line"><span class="cl"><span class="nt">replica</span><span class="p">:</span><span class="w">
@@ -998,7 +1016,8 @@ only):</p>
 </span></span></span><span class="line"><span class="cl"><span class="w">  </span><span class="nt">bucket</span><span class="p">:</span><span class="w"> </span><span class="l">mybucket</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">  </span><span class="nt">endpoint</span><span class="p">:</span><span class="w"> </span><span class="l">https://minio.local:9000</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">  </span><span class="nt">skip-verify</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="w">
-</span></span></span></code></pre></div><p><strong>Warning:</strong> Never use <code>skip-verify: true</code> in production environments.</p>
+</span></span></span></code></pre></div><p><strong>Warning:</strong> Never use <code>skip-verify: true</code> in production environments. Use
+<code>ca-file</code> instead to trust your private CA certificate.</p>
 <h3 id="performance-tuning">Performance Tuning<a href="#performance-tuning" class="anchor" aria-hidden="true">#</a> </h3>
 <p>For large databases or high-throughput scenarios, tune multipart upload settings:</p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-yaml" data-lang="yaml"><span class="line"><span class="cl"><span class="nt">replica</span><span class="p">:</span><span class="w">
@@ -1132,7 +1151,7 @@ credential, the <code>AWS_*</code> value wins.</p>
 </footer>
     
     <script src="https://litestream.io/main.f4006b8dd3163d19fa41adf9892089fe185101b404b96884ed2a22ec4e9cb0706759ecdb3f4520a1d37fc5ad7a90a8d90abfb30055a1ff67aefb5b2324355d12.js" integrity="sha512-9ABrjdMWPRn6Qa35iSCJ/hhRAbQEuWiE7Soi7E6csHBnWezbP0UgodN/xa16kKjZCr&#43;zAFWh/2eu&#43;1sjJDVdEg==" crossorigin="anonymous" defer></script>
-  <script src="https://litestream.io/index.min.924eabde94dfb70c5b831048cb9e4e3e71ebd95da846d200d21f99fdc43eba74ae683464a723c10b52225807dc0f557ca23d54c83e2950120df53c8fd8b87805.js" integrity="sha512-kk6r3pTftwxbgxBIy55OPnHr2V2oRtIA0h&#43;Z/cQ&#43;unSuaDRkpyPBC1IiWAfcD1V8oj1UyD4pUBIN9TyP2Lh4BQ==" crossorigin="anonymous" defer></script>
+  <script src="https://litestream.io/index.min.231b497b4ccad5a60197d2169a48e5b25879e4419831d446ce74a107fb1d878d01d3a1b8a1a2483710022fe1fa1639f543f1accf1a2653501bfea1bd23dda77c.js" integrity="sha512-IxtJe0zK1aYBl9IWmkjlslh55EGYMdRGznShB/sdh40B06G4oaJINxACL&#43;H6Fjn1Q/GszxomU1Ab/qG9I92nfA==" crossorigin="anonymous" defer></script>
 
   </body>
 </html>

@@ -210,6 +210,7 @@ Variable expansion By default, Litestream will perform environment variable expa
       <ul>
         <li><a href="#variable-expansion">Variable expansion</a></li>
         <li><a href="#environment-variables">Environment Variables</a></li>
+        <li><a href="#configuration-validation-warnings">Configuration validation warnings</a></li>
       </ul>
     </li>
     <li><a href="#global-settings">Global settings</a>
@@ -399,6 +400,46 @@ The <code>GOOGLE_APPLICATION_CREDENTIALS</code> environment variable is <strong>
 <li><code>gcloud auth application-default login</code> (local development)</li>
 <li>Service account key file (via <code>GOOGLE_APPLICATION_CREDENTIALS</code>)</li>
 </ul>
+<h3 id="configuration-validation-warnings">Configuration validation warnings<a href="#configuration-validation-warnings" class="anchor" aria-hidden="true">#</a> </h3>
+<p>During configuration parsing, Litestream logs non-fatal <code>WARN</code> messages for
+common misconfigurations. These warnings do not block startup:</p>
+<ul>
+<li>
+<p><strong>Unrecognized or duplicate YAML keys</strong> <span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.19">
+    v0.5.19
+</span>
+ —
+After loading the configuration, Litestream runs a strict YAML pass to detect
+unknown or duplicate mapping keys (for example, a misspelled field name or a
+stray <code>retention:</code> under <code>replica:</code> or <code>levels:</code>). Each finding is logged as:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="cl">level=WARN msg=&#34;configuration contains unrecognized or duplicate key&#34; detail=&#34;line 6: field retention not found in type main.ReplicaConfig&#34;
+</span></span></code></pre></div><p>Unrecognized keys still have no effect; for duplicate keys, the last value
+wins.</p>
+</li>
+<li>
+<p><strong>Snapshot retention shorter than snapshot or compaction intervals</strong> —
+<span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.18">
+      v0.5.18
+  </span>
+ When the effective <code>snapshot.retention</code>
+(including the <code>24h</code> default) is shorter than <code>snapshot.interval</code> (also <code>24h</code>
+by default), Litestream logs <code>snapshot retention is shorter than snapshot interval</code> with <code>field</code>, <code>retention</code>, and <code>interval</code>. For example, setting
+<code>snapshot.retention</code> under <code>24h</code> without changing <code>snapshot.interval</code>, or
+setting <code>snapshot.interval</code> above <code>24h</code> with no <code>snapshot.retention</code> set,
+triggers this warning. <span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.19">
+    v0.5.19
+</span>
+ Litestream also compares
+the effective <code>snapshot.retention</code> against each compaction level (the default
+<code>30s</code>/<code>5m</code>/<code>1h</code> levels when <code>levels:</code> is omitted) and logs a warning for each
+level whose <code>interval</code> is longer than <code>snapshot.retention</code>:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="cl">level=WARN msg=&#34;snapshot retention is shorter than compaction level interval&#34; field=snapshot.retention retention=2h0m0s ltx_level=3 interval=3h0m0s
+</span></span></code></pre></div><p>When no top-level <code>snapshot.retention</code> is set, a per-database value is
+promoted to the global setting, so Litestream logs both
+<code>field=snapshot.retention</code> and <code>field=dbs[&lt;path-or-dir&gt;].snapshot.retention</code>
+for the same condition.</p>
+</li>
+</ul>
 <h2 id="global-settings">Global settings<a href="#global-settings" class="anchor" aria-hidden="true">#</a> </h2>
 <h3 id="retention">Retention<a href="#retention" class="anchor" aria-hidden="true">#</a> </h3>
 <p><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.8">
@@ -444,6 +485,7 @@ under their own sections, not as global replica defaults.</p>
 </span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="nt">bucket</span><span class="p">:</span><span class="w"> </span><span class="l">default-bucket</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="nt">force-path-style</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="nt">skip-verify</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="c"># ca-file: /etc/ssl/certs/custom-ca.pem</span><span class="w">
 </span></span></span></code></pre></div><p><strong>Azure Blob Storage settings:</strong></p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-yaml" data-lang="yaml"><span class="line"><span class="cl"><span class="nt">account-name</span><span class="p">:</span><span class="w"> </span><span class="l">myazureaccount</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="nt">account-key</span><span class="p">:</span><span class="w"> </span><span class="l">${AZURE_ACCOUNT_KEY}</span><span class="w">
@@ -536,10 +578,16 @@ when <code>levels:</code> is omitted entirely:</p>
 </span></span></span><span class="line"><span class="cl"><span class="w">  </span>- <span class="nt">interval</span><span class="p">:</span><span class="w"> </span><span class="l">30s</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">  </span>- <span class="nt">interval</span><span class="p">:</span><span class="w"> </span><span class="l">5m</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">  </span>- <span class="nt">interval</span><span class="p">:</span><span class="w"> </span><span class="l">1h</span><span class="w">
-</span></span></span></code></pre></div><p><code>interval</code> is the only key an entry accepts. Unrecognized keys are silently
-ignored rather than rejected, so a stray <code>retention:</code> under a level entry has no
-effect. Litestream does not require intervals to grow with the level; each one
-only has to be greater than zero.</p>
+</span></span></span></code></pre></div><p><code>interval</code> is the only key an entry accepts. Unrecognized keys have no effect
+and do not reject the configuration—<span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.19">
+    v0.5.19
+</span>
+ Litestream
+logs a <code>WARN</code> (<code>configuration contains unrecognized or duplicate key</code>) for stray
+keys such as a <code>retention:</code> under a level entry. See
+<a href="#configuration-validation-warnings">Configuration validation warnings</a>.
+Litestream does not require intervals to grow with the level; each one only has
+to be greater than zero.</p>
 <p><strong>Position in the list sets the level number.</strong> The first entry configures L1,
 the second L2, the third L3, and so on. There is no <code>level:</code> key — a level&rsquo;s
 number comes entirely from its position. The default config above therefore
@@ -613,6 +661,31 @@ before retention enforcement removes them. Defaults to <code>24h</code>.</li>
 but those values are promoted to the global configuration rather than applied
 per-database. See <a href="#per-database-snapshot-settings">Per-database snapshot
 settings</a> for the promotion and conflict rules.</p>
+<p><strong>Retention interval warnings:</strong> Litestream warns at startup if the effective
+<code>snapshot.retention</code> is shorter than <code>snapshot.interval</code> <span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.18">
+    v0.5.18
+</span>
+
+or any compaction level&rsquo;s <code>interval</code> <span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.19">
+    v0.5.19
+</span>
+ (including
+default values). See
+<a href="#configuration-validation-warnings">Configuration validation warnings</a>.</p>
+<p><strong>Intermediate retention cutoff clamping:</strong> <span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.19">
+    v0.5.19
+</span>
+
+During snapshot retention enforcement, Litestream preserves LTX files at
+intermediate compaction levels (levels above L0 that compact into a higher
+non-snapshot level) until the next compaction level has consumed them. When the
+retention cutoff derived from snapshot retention (<code>min_snapshot_txid</code>, the max
+TXID of the newest snapshot removed by retention) is clamped down to
+<code>next_level_max_txid + 1</code> to avoid deleting unconsumed LTX files, Litestream
+logs a <code>DEBUG</code> record:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="cl">level=DEBUG msg=&#34;intermediate retention cutoff clamped&#34; system=store db=db.sqlite ltx_level=1 next_level=2 min_snapshot_txid=000000000000001e next_level_max_txid=000000000000000a min_txid=000000000000000b
+</span></span></code></pre></div><p>Set <code>logging.level: debug</code> to observe these clamps when diagnosing why
+intermediate-level LTX files remain in storage longer than <code>snapshot.retention</code>.</p>
 <h3 id="l0-retention">L0 Retention<a href="#l0-retention" class="anchor" aria-hidden="true">#</a> </h3>
 <p><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.3">
     v0.5.3
@@ -1197,7 +1270,22 @@ This is automatically enabled if <code>endpoint</code> is set.</p>
 </li>
 <li>
 <p><code>skip-verify</code>—Disables TLS verification. This is useful when testing against
-a local node such as MinIO and you are using self-signed certificates.</p>
+a local node such as MinIO and you are using self-signed certificates. For
+production environments with self-signed or private CA certificates, use
+<code>ca-file</code> instead.</p>
+</li>
+<li>
+<p><code>ca-file</code>—<span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.19">
+    v0.5.19
+</span>
+ Path to a PEM-encoded CA certificate
+bundle used to verify the S3 endpoint&rsquo;s TLS certificate. Certificates in this
+file are appended to the system trust store. Supports <code>~</code> expansion. Preferred
+over <code>skip-verify</code> for self-signed or private CA certificates in production.
+If <code>skip-verify</code> is also <code>true</code>, certificate verification remains disabled,
+though <code>ca-file</code> must still be a readable PEM file. The custom TLS
+configuration applies only to S3 requests; AWS credential providers (STS,
+IMDS, SSO) continue using default system TLS verification.</p>
 </li>
 <li>
 <p><code>part-size</code>—<span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.3">
@@ -1311,6 +1399,12 @@ s3://bucket/path?signPayload=true&amp;requireContentMD5=false
 <td>Disable TLS verification</td>
 </tr>
 <tr>
+<td><code>ca-file</code></td>
+<td><code>caFile</code></td>
+<td>—</td>
+<td>Path to PEM-encoded CA certificate bundle</td>
+</tr>
+<tr>
 <td><code>concurrency</code></td>
 <td>—</td>
 <td><code>5</code></td>
@@ -1368,7 +1462,7 @@ s3://bucket/path?signPayload=true&amp;requireContentMD5=false
 </table>
 <div class="alert alert-warning d-flex" role="alert">
   <div class="flex-shrink-1 alert-icon">⚠️</div>
-  <div class="w-100">The SSE, `part-size`, and `concurrency` query parameters are only honored on replica URLs passed directly to commands such as `litestream restore s3://...`. They are **silently ignored** in a configuration file's `url:` field — use the equivalent YAML settings described above instead. Configuration file URLs apply only the `endpoint`, `region`, `forcePathStyle`, `skipVerify`, `sign-payload`, `require-content-md5`, and `storage-class` parameters.</div>
+  <div class="w-100">The SSE query parameters (<code>sse-customer-*</code> and <code>sse-kms-key-id</code>) are <strong>silently ignored</strong> in a configuration file's <code>url:</code> field — use the equivalent YAML settings described above instead. Configuration file URLs apply <code>endpoint</code>, <code>region</code>, <code>forcePathStyle</code> (<code>force-path-style</code>), <code>skipVerify</code>, <code>ca-file</code> (<code>caFile</code>), <code>part-size</code> (<code>partSize</code>), <code>concurrency</code>, <code>sign-payload</code>, <code>require-content-md5</code>, and <code>storage-class</code>.</div>
 </div>
 <h4 id="s3-compatible-provider-requirements">S3-Compatible Provider Requirements<a href="#s3-compatible-provider-requirements" class="anchor" aria-hidden="true">#</a> </h4>
 <p>Different S3-compatible storage providers have varying requirements for payload
@@ -1506,8 +1600,9 @@ default MinIO installation uses <code>minioadmin</code> / <code>minioadmin</code
 change these credentials in production.</p>
 </li>
 <li>
-<p><strong>TLS Certificate</strong>: If using self-signed certificates, add <code>skip-verify: true</code>
-to your replica configuration (not recommended for production).</p>
+<p><strong>TLS Certificate</strong>: If using a private CA or self-signed certificates, set
+<code>ca-file</code> to your PEM-encoded CA certificate bundle. For local testing only,
+you can add <code>skip-verify: true</code> (not recommended for production).</p>
 </li>
 <li>
 <p><strong>Environment Variables</strong>: Config file values take precedence over environment
@@ -2200,7 +2295,7 @@ place.</p>
 </footer>
     
     <script src="https://litestream.io/main.f4006b8dd3163d19fa41adf9892089fe185101b404b96884ed2a22ec4e9cb0706759ecdb3f4520a1d37fc5ad7a90a8d90abfb30055a1ff67aefb5b2324355d12.js" integrity="sha512-9ABrjdMWPRn6Qa35iSCJ/hhRAbQEuWiE7Soi7E6csHBnWezbP0UgodN/xa16kKjZCr&#43;zAFWh/2eu&#43;1sjJDVdEg==" crossorigin="anonymous" defer></script>
-  <script src="https://litestream.io/index.min.924eabde94dfb70c5b831048cb9e4e3e71ebd95da846d200d21f99fdc43eba74ae683464a723c10b52225807dc0f557ca23d54c83e2950120df53c8fd8b87805.js" integrity="sha512-kk6r3pTftwxbgxBIy55OPnHr2V2oRtIA0h&#43;Z/cQ&#43;unSuaDRkpyPBC1IiWAfcD1V8oj1UyD4pUBIN9TyP2Lh4BQ==" crossorigin="anonymous" defer></script>
+  <script src="https://litestream.io/index.min.231b497b4ccad5a60197d2169a48e5b25879e4419831d446ce74a107fb1d878d01d3a1b8a1a2483710022fe1fa1639f543f1accf1a2653501bfea1bd23dda77c.js" integrity="sha512-IxtJe0zK1aYBl9IWmkjlslh55EGYMdRGznShB/sdh40B06G4oaJINxACL&#43;H6Fjn1Q/GszxomU1Ab/qG9I92nfA==" crossorigin="anonymous" defer></script>
 
   </body>
 </html>

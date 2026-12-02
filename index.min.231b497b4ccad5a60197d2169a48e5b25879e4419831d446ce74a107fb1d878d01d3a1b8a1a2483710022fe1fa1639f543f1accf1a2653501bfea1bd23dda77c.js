@@ -104,7 +104,7 @@ format backups without any special flags or configuration</li>
 </span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">url</span><span class="p">:</span><span class="w"> </span><span class="l">s3://my-bucket/app</span><span class="w">
 </span></span></span></code></pre></div><div class="alert alert-warning d-flex" role="alert">
   <div class="flex-shrink-1 alert-icon">⚠️</div>
-  <div class="w-100">Retention is <strong>not</strong> a replica setting and never has been in v0.5. If your v0.3.x config had <code>retention</code> under a replica, drop it during the migration and set the global <code>snapshot.retention</code> instead. Litestream ignores unrecognized keys rather than rejecting them, so a leftover <code>retention:</code> under <code>replica:</code> starts cleanly and silently leaves you on the 24h default.</div>
+  <div class="w-100">Retention is <strong>not</strong> a replica setting and never has been in v0.5. If your v0.3.x config had <code>retention</code> under a replica, drop it during the migration and set the global <code>snapshot.retention</code> instead. Litestream ignores unrecognized keys rather than rejecting them, so a leftover <code>retention:</code> under <code>replica:</code> starts cleanly and leaves you on the 24h default (since v0.5.19, Litestream logs a <code>configuration contains unrecognized or duplicate key</code> warning).</div>
 </div>
 <p>Retention moved to the root <code>snapshot</code> block, which applies to every database:</p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-yaml" data-lang="yaml"><span class="line"><span class="cl"><span class="c"># v0.3.x per-replica retention becomes a global snapshot setting</span><span class="w">
@@ -884,8 +884,9 @@ The full message reports the offending line:</p>
 <code>replica</code> field. See <a href="#single-replica-vs-multiple-replicas">Single Replica vs Multiple Replicas</a>.</p>
 <h3 id="settings-that-appear-to-have-no-effect">Settings That Appear to Have No Effect</h3>
 <p>Litestream ignores unrecognized configuration keys instead of rejecting them, so
-a misplaced setting starts cleanly and silently does nothing. If a value seems
-not to apply, confirm it belongs where you put it. The
+a misplaced setting starts cleanly and has no effect (since v0.5.19, Litestream
+logs a <code>configuration contains unrecognized or duplicate key</code> warning). If a
+value seems not to apply, confirm it belongs where you put it. The
 <a href="https://litestream.io/reference/config/">Configuration Reference</a> is the authoritative
 list. Two common cases:</p>
 <ul>

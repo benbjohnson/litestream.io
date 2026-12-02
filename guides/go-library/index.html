@@ -218,6 +218,7 @@
         <li><a href="#compaction-levels">Compaction levels</a></li>
         <li><a href="#database-options">Database options</a></li>
         <li><a href="#replica-options">Replica options</a></li>
+        <li><a href="#s3-tls-configuration">S3 TLS configuration</a></li>
       </ul>
     </li>
     <li><a href="#convenience-methods">Convenience methods</a>
@@ -548,7 +549,32 @@ local database doesn&rsquo;t exist. This pattern works well with ephemeral conta
 <p>Configure sync behavior:</p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-go" data-lang="go"><span class="line"><span class="cl"><span class="nx">replica</span> <span class="o">:=</span> <span class="nx">litestream</span><span class="p">.</span><span class="nf">NewReplicaWithClient</span><span class="p">(</span><span class="nx">db</span><span class="p">,</span> <span class="nx">client</span><span class="p">)</span>
 </span></span><span class="line"><span class="cl"><span class="nx">replica</span><span class="p">.</span><span class="nx">SyncInterval</span> <span class="p">=</span> <span class="mi">1</span> <span class="o">*</span> <span class="nx">time</span><span class="p">.</span><span class="nx">Second</span>  <span class="c1">// How often to sync to replica
-</span></span></span></code></pre></div><h2 id="convenience-methods">Convenience methods<a href="#convenience-methods" class="anchor" aria-hidden="true">#</a> </h2>
+</span></span></span></code></pre></div><h3 id="s3-tls-configuration">S3 TLS configuration<a href="#s3-tls-configuration" class="anchor" aria-hidden="true">#</a> </h3>
+<p><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.19">
+    v0.5.19
+</span>
+ For S3-compatible endpoints using private CAs,
+self-signed certificates, or custom TLS requirements (such as mutual TLS or a
+minimum TLS version), <code>s3.ReplicaClient</code> provides <code>CAFile</code> and <code>TLSConfig</code>
+fields:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-go" data-lang="go"><span class="line"><span class="cl"><span class="nx">client</span> <span class="o">:=</span> <span class="nx">s3</span><span class="p">.</span><span class="nf">NewReplicaClient</span><span class="p">()</span>
+</span></span><span class="line"><span class="cl"><span class="nx">client</span><span class="p">.</span><span class="nx">Bucket</span> <span class="p">=</span> <span class="s">&#34;my-bucket&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="nx">client</span><span class="p">.</span><span class="nx">Endpoint</span> <span class="p">=</span> <span class="s">&#34;https://minio.internal:9000&#34;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c1">// Trust a PEM-encoded CA bundle (appended to system roots; supports ~ expansion)
+</span></span></span><span class="line"><span class="cl"><span class="c1"></span><span class="nx">client</span><span class="p">.</span><span class="nx">CAFile</span> <span class="p">=</span> <span class="s">&#34;/etc/ssl/certs/internal-ca.pem&#34;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c1">// Or provide a custom *tls.Config (cloned on Init without mutating your config)
+</span></span></span><span class="line"><span class="cl"><span class="c1"></span><span class="nx">client</span><span class="p">.</span><span class="nx">TLSConfig</span> <span class="p">=</span> <span class="o">&amp;</span><span class="nx">tls</span><span class="p">.</span><span class="nx">Config</span><span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">MinVersion</span><span class="p">:</span> <span class="nx">tls</span><span class="p">.</span><span class="nx">VersionTLS13</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">    <span class="c1">// RootCAs, Certificates (mTLS), etc.
+</span></span></span><span class="line"><span class="cl"><span class="c1"></span><span class="p">}</span>
+</span></span></code></pre></div><p>When both <code>TLSConfig</code> and <code>CAFile</code> are set, Litestream clones <code>TLSConfig</code> (and
+its <code>RootCAs</code> pool if non-nil) and appends the PEM certificates from <code>CAFile</code>.
+If <code>SkipVerify</code> is also <code>true</code>, <code>InsecureSkipVerify</code> is set on the cloned
+config. The custom TLS configuration is scoped to S3 service requests so AWS
+credential providers (STS, IMDS, SSO) keep default system TLS verification.</p>
+<h2 id="convenience-methods">Convenience methods<a href="#convenience-methods" class="anchor" aria-hidden="true">#</a> </h2>
 <p><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.8">
     v0.5.8
 </span>
@@ -660,7 +686,7 @@ deployment with no prior backups. Handle <code>ErrNoSnapshots</code> gracefully.
 </footer>
     
     <script src="https://litestream.io/main.f4006b8dd3163d19fa41adf9892089fe185101b404b96884ed2a22ec4e9cb0706759ecdb3f4520a1d37fc5ad7a90a8d90abfb30055a1ff67aefb5b2324355d12.js" integrity="sha512-9ABrjdMWPRn6Qa35iSCJ/hhRAbQEuWiE7Soi7E6csHBnWezbP0UgodN/xa16kKjZCr&#43;zAFWh/2eu&#43;1sjJDVdEg==" crossorigin="anonymous" defer></script>
-  <script src="https://litestream.io/index.min.924eabde94dfb70c5b831048cb9e4e3e71ebd95da846d200d21f99fdc43eba74ae683464a723c10b52225807dc0f557ca23d54c83e2950120df53c8fd8b87805.js" integrity="sha512-kk6r3pTftwxbgxBIy55OPnHr2V2oRtIA0h&#43;Z/cQ&#43;unSuaDRkpyPBC1IiWAfcD1V8oj1UyD4pUBIN9TyP2Lh4BQ==" crossorigin="anonymous" defer></script>
+  <script src="https://litestream.io/index.min.231b497b4ccad5a60197d2169a48e5b25879e4419831d446ce74a107fb1d878d01d3a1b8a1a2483710022fe1fa1639f543f1accf1a2653501bfea1bd23dda77c.js" integrity="sha512-IxtJe0zK1aYBl9IWmkjlslh55EGYMdRGznShB/sdh40B06G4oaJINxACL&#43;H6Fjn1Q/GszxomU1Ab/qG9I92nfA==" crossorigin="anonymous" defer></script>
 
   </body>
 </html>
