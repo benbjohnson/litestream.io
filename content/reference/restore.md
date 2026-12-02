@@ -96,7 +96,7 @@ litestream restore [arguments] REPLICA_URL
     Output raw JSON instead of human-readable text.
 
 -config PATH
-    Specifies the configuration file.
+    Specifies the configuration file. Use "-" to read from standard input.
     Defaults to /etc/litestream.yml
 
 -no-expand-env
@@ -394,6 +394,15 @@ location:
 
 ```
 $ litestream restore /var/lib/db
+```
+
+### Restore with config from standard input
+
+{{< since version="0.5.19" >}} Pipe YAML configuration from standard input using
+`-config -`:
+
+```
+$ cat /path/to/litestream.yml | litestream restore -config - /var/lib/db
 ```
 
 ### Replica URL restore

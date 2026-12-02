@@ -42,7 +42,7 @@ litestream ltx [arguments] REPLICA_URL
     Defaults to 0.
 
 -config PATH
-    Specifies the configuration file.
+    Specifies the configuration file. Use "-" to read from standard input.
     Defaults to /etc/litestream.yml
 
 -no-expand-env
@@ -83,6 +83,15 @@ List all LTX files for the `/var/lib/db` database:
 
 ```
 $ litestream ltx /var/lib/db
+```
+
+### Read config from standard input
+
+{{< since version="0.5.19" >}} Pipe YAML configuration from standard input using
+`-config -`:
+
+```
+$ cat /path/to/litestream.yml | litestream ltx -config - /var/lib/db
 ```
 
 ### View a specific compaction level

@@ -32,7 +32,7 @@ Otherwise, all databases in the configuration file are displayed.
 
 ```
 -config PATH
-    Specifies the configuration file.
+    Specifies the configuration file. Use "-" to read from standard input.
     Defaults to /etc/litestream.yml
 
 -json
@@ -102,6 +102,15 @@ Provide a database path to limit output to just that database:
 $ litestream status /var/lib/app.db
 database         status  local txid        wal size
 /var/lib/app.db  ok      0000000000000004  32 kB
+```
+
+### Read config from standard input
+
+{{< since version="0.5.19" >}} Pipe YAML configuration from standard input using
+`-config -`:
+
+```
+$ cat /path/to/litestream.yml | litestream status -config -
 ```
 
 ### JSON output

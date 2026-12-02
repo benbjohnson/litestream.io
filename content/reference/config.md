@@ -14,6 +14,44 @@ applied to all replicas.
 
 The default path for the configuration file is `/etc/litestream.yml`.
 
+### Reading from standard input
+
+{{< since version="0.5.19" >}} Pass `-config -` (or set `LITESTREAM_CONFIG=-`)
+to read YAML configuration from standard input instead of a file on disk. This
+is useful in containers, CI/CD pipelines, and scripts where configuration is
+generated dynamically without writing a temporary file.
+
+Reading configuration from standard input is supported across all CLI
+subcommands that accept `-config`: [`replicate`]({{< ref "replicate" >}}),
+[`restore`]({{< ref "restore" >}}), [`databases`]({{< ref "databases" >}}),
+[`ltx`]({{< ref "ltx" >}}), [`status`]({{< ref "status" >}}), and
+[`reset`]({{< ref "reset" >}}).
+
+```bash
+# Pipe an existing or generated configuration into Litestream
+cat /path/to/litestream.yml | litestream databases -config -
+
+# Pass inline YAML with a quoted heredoc
+litestream replicate -config - <<'EOF'
+dbs:
+  - path: /var/lib/mydb.db
+    replica:
+      url: s3://mybucket/mydb
+EOF
+```
+
+Environment variable expansion still runs by default when reading from standard
+input. Pass `-no-expand-env` to disable it. Quote the heredoc delimiter
+(`<<'EOF'`) so the shell passes `$VAR` and `$PID` references through to
+Litestream; with an unquoted delimiter, the shell expands them first and
+`-no-expand-env` has no effect.
+
+Litestream reads standard input until EOF, and an empty input parses as an
+empty configuration without an error—in shell pipelines, enable
+`set -o pipefail` so config-generation failures are not silently ignored. When
+using the [MCP server]({{< ref "mcp" >}}), MCP tools shell out to the
+`litestream` CLI and cannot reuse a configuration passed over standard input.
+
 ### Variable expansion
 
 By default, Litestream will perform environment variable expansion within the
@@ -59,7 +97,7 @@ Litestream automatically reads and applies these variables without config change
 | `LITESTREAM_ACCESS_KEY_ID` | AWS S3 access key | Sets `AWS_ACCESS_KEY_ID` if unset; config file takes precedence |
 | `LITESTREAM_SECRET_ACCESS_KEY` | AWS S3 secret key | Sets `AWS_SECRET_ACCESS_KEY` if unset; config file takes precedence |
 | `LITESTREAM_AZURE_ACCOUNT_KEY` | Azure Blob Storage key | Read by ABS replica if not specified in config |
-| `LITESTREAM_CONFIG` | Config file path | Overrides default `/etc/litestream.yml` |
+| `LITESTREAM_CONFIG` | Config file path | Overrides default `/etc/litestream.yml`; use `-` to read from stdin |
 
 **AWS Credential Precedence (highest to lowest):**
 

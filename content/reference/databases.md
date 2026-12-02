@@ -21,7 +21,7 @@ litestream databases [arguments]
 
 ```
 -config PATH
-    Specifies the configuration file.
+    Specifies the configuration file. Use "-" to read from standard input.
     Defaults to /etc/litestream.yml
 
 -json
@@ -68,6 +68,17 @@ file with a `file` replica:
 
 ```
 $ litestream databases
+path         replica
+/var/lib/db  file
+```
+
+### Read config from standard input
+
+{{< since version="0.5.19" >}} Pipe YAML configuration from standard input using
+`-config -`:
+
+```
+$ cat /path/to/litestream.yml | litestream databases -config -
 path         replica
 /var/lib/db  file
 ```

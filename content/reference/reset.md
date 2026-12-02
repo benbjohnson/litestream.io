@@ -32,7 +32,7 @@ litestream reset [arguments] DB_PATH
     Print the local LTX files that would be removed without deleting anything.
 
 -config PATH
-    Specifies the configuration file.
+    Specifies the configuration file. Use "-" to read from standard input.
     Defaults to /etc/litestream.yml
 
 -no-expand-env
@@ -105,6 +105,15 @@ Specify a non-default configuration file:
 
 ```
 $ litestream reset -config /etc/myapp/litestream.yml /var/lib/db
+```
+
+### Reset with config from standard input
+
+{{< since version="0.5.19" >}} Pipe YAML configuration from standard input using
+`-config -`:
+
+```
+$ cat /etc/litestream.yml | litestream reset -config - /var/lib/db
 ```
 
 ### Dry run
