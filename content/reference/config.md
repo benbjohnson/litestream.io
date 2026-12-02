@@ -180,6 +180,7 @@ endpoint: https://custom.endpoint.com
 bucket: default-bucket
 force-path-style: false
 skip-verify: false
+# ca-file: /etc/ssl/certs/custom-ca.pem
 ```
 
 **Azure Blob Storage settings:**
@@ -970,7 +971,18 @@ The following settings are specific to S3 replicas:
   This is automatically enabled if `endpoint` is set.
 
 - `skip-verify`—Disables TLS verification. This is useful when testing against
-  a local node such as MinIO and you are using self-signed certificates.
+  a local node such as MinIO and you are using self-signed certificates. For
+  production environments with self-signed or private CA certificates, use
+  `ca-file` instead.
+
+- `ca-file`—{{< since version="0.5.19" >}} Path to a PEM-encoded CA certificate
+  bundle used to verify the S3 endpoint's TLS certificate. Certificates in this
+  file are appended to the system trust store. Supports `~` expansion. Preferred
+  over `skip-verify` for self-signed or private CA certificates in production.
+  If `skip-verify` is also `true`, certificate verification remains disabled,
+  though `ca-file` must still be a readable PEM file. The custom TLS
+  configuration applies only to S3 requests; AWS credential providers (STS,
+  IMDS, SSO) continue using default system TLS verification.
 
 - `part-size`—{{< since version="0.5.3" >}} Size of each part in multipart uploads. Accepts
   human-readable sizes like `5MB`, `10MB`, or `1GB`. Default is 5 MiB. Minimum
@@ -1027,6 +1039,7 @@ s3://bucket/path?signPayload=true&requireContentMD5=false
 |-----------|-------|---------|-------------|
 | `force-path-style` | `forcePathStyle` | `false` | Use path-style URLs |
 | `skip-verify` | `skipVerify` | `false` | Disable TLS verification |
+| `ca-file` | `caFile` | — | Path to PEM-encoded CA certificate bundle |
 | `concurrency` | — | `5` | Parallel upload parts |
 | `part-size` | `partSize` | `5MB` | Size of each upload part |
 | `sign-payload` | `signPayload` | `true` | Sign request payload |
@@ -1037,7 +1050,7 @@ s3://bucket/path?signPayload=true&requireContentMD5=false
 | `sse-customer-key-md5` | `sseCustomerKeyMD5` | — | SSE-C key MD5 digest |
 | `sse-kms-key-id` | `sseKmsKeyId` | — | SSE-KMS key ID |
 
-{{< alert icon="⚠️" text="The SSE, `part-size`, and `concurrency` query parameters are only honored on replica URLs passed directly to commands such as `litestream restore s3://...`. They are **silently ignored** in a configuration file's `url:` field — use the equivalent YAML settings described above instead. Configuration file URLs apply only the `endpoint`, `region`, `forcePathStyle`, `skipVerify`, `sign-payload`, `require-content-md5`, and `storage-class` parameters." >}}
+{{< alert icon="⚠️" text="The SSE query parameters (<code>sse-customer-*</code> and <code>sse-kms-key-id</code>) are <strong>silently ignored</strong> in a configuration file's <code>url:</code> field — use the equivalent YAML settings described above instead. Configuration file URLs apply <code>endpoint</code>, <code>region</code>, <code>forcePathStyle</code> (<code>force-path-style</code>), <code>skipVerify</code>, <code>ca-file</code> (<code>caFile</code>), <code>part-size</code> (<code>partSize</code>), <code>concurrency</code>, <code>sign-payload</code>, <code>require-content-md5</code>, and <code>storage-class</code>." >}}
 
 #### S3-Compatible Provider Requirements
 
@@ -1155,8 +1168,9 @@ dbs:
    default MinIO installation uses `minioadmin` / `minioadmin` but you should
    change these credentials in production.
 
-4. **TLS Certificate**: If using self-signed certificates, add `skip-verify: true`
-   to your replica configuration (not recommended for production).
+4. **TLS Certificate**: If using a private CA or self-signed certificates, set
+   `ca-file` to your PEM-encoded CA certificate bundle. For local testing only,
+   you can add `skip-verify: true` (not recommended for production).
 
 5. **Environment Variables**: Config file values take precedence over environment
    variables. If you specify credentials in the config file (like `access-key-id`),

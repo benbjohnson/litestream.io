@@ -329,6 +329,34 @@ replica := litestream.NewReplicaWithClient(db, client)
 replica.SyncInterval = 1 * time.Second  // How often to sync to replica
 ```
 
+### S3 TLS configuration
+
+{{< since version="0.5.19" >}} For S3-compatible endpoints using private CAs,
+self-signed certificates, or custom TLS requirements (such as mutual TLS or a
+minimum TLS version), `s3.ReplicaClient` provides `CAFile` and `TLSConfig`
+fields:
+
+```go
+client := s3.NewReplicaClient()
+client.Bucket = "my-bucket"
+client.Endpoint = "https://minio.internal:9000"
+
+// Trust a PEM-encoded CA bundle (appended to system roots; supports ~ expansion)
+client.CAFile = "/etc/ssl/certs/internal-ca.pem"
+
+// Or provide a custom *tls.Config (cloned on Init without mutating your config)
+client.TLSConfig = &tls.Config{
+    MinVersion: tls.VersionTLS13,
+    // RootCAs, Certificates (mTLS), etc.
+}
+```
+
+When both `TLSConfig` and `CAFile` are set, Litestream clones `TLSConfig` (and
+its `RootCAs` pool if non-nil) and appends the PEM certificates from `CAFile`.
+If `SkipVerify` is also `true`, `InsecureSkipVerify` is set on the cloned
+config. The custom TLS configuration is scoped to S3 service requests so AWS
+credential providers (STS, IMDS, SSO) keep default system TLS verification.
+
 
 ## Convenience methods
 
