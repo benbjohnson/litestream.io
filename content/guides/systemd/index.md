@@ -153,6 +153,152 @@ Kelly
 ```
 
 
+## Optional systemd hardening
+
+{{< since version="0.5.19" >}} The packaged `litestream.service` keeps its
+existing defaults. Hardening is opt-in via a systemd drop-in because database
+locations, replica destinations, permissions, credential helpers, and commands
+launched with `-exec` vary between installations.
+
+Release archives include an example drop-in at
+`etc/litestream-hardening.conf.example` and a hardening guide at
+`docs/SYSTEMD.md`. Debian (`.deb`) and RPM (`.rpm`) packages install them at
+`/usr/share/doc/litestream/examples/litestream-hardening.conf.example` and
+`/usr/share/doc/litestream/SYSTEMD.md`. Package installation does not enable the
+example automatically.
+
+### Requirements
+
+The example drop-in requires **systemd 235 or newer** (232 for everything
+except `LockPersonality=`) and a system service with mount namespace support.
+Confirm support on the target host with `systemd --version` and
+`systemd-analyze verify`; unknown directives are not evidence that confinement
+is active. See the
+[systemd.exec](https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html)
+manual for directive semantics and platform requirements.
+
+### Example drop-in
+
+```ini
+[Service]
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/myapp /var/lib/litestream
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+LockPersonality=true
+RestrictRealtime=true
+```
+
+### Adapting `ReadWritePaths` and permissions
+
+Read the example before installing it. The `ReadWritePaths` values
+(`/var/lib/myapp` and `/var/lib/litestream`) are placeholders that must be
+replaced with existing directories for your deployment. For the `friends.db`
+example above, set `ReadWritePaths=/home/MYUSER`. `ProtectSystem=strict`
+makes the filesystem read-only except for explicitly writable paths and
+systemd's API filesystem exceptions.
+
+Include every directory that Litestream or its child processes must write to:
+
+- Each database's parent directory, including its `-wal`, `-shm`, and default
+  `.<database>-litestream` metadata directory.
+- Any custom `meta-path` or `meta-dir` directory and each local file replica
+  directory.
+- Directories for the control socket, temporary files, restore output, and logs
+  or other files written by the `-exec` command or credential helpers, as
+  applicable. If you enable the control socket, consider setting
+  `RuntimeDirectory=litestream` in the drop-in and
+  `socket.path: /run/litestream/litestream.sock` instead of granting write
+  access to all of `/run`.
+
+{{< alert icon="⚠️" text="Allowing only the database file path is insufficient: SQLite and Litestream create and rename adjacent files. Create all listed directories before starting the service, and remember that systemd filesystem allowlists do not grant Unix ownership or permission access." >}}
+
+The example keeps the service's existing user, groups, capabilities, umask,
+network access, and `/proc` visibility. To run as an unprivileged account, set
+`User=` and `Group=` in the drop-in and grant that account read/write access to
+the database directories and access to its replica credentials. Verify that your
+application can still write to the database and its `-wal` and `-shm` files.
+
+### Caveats for `-exec` and credential helpers
+
+All confinement directives are inherited by commands launched with `-exec`,
+credential helpers, and their child processes:
+
+- `NoNewPrivileges=true` prevents gaining privileges through setuid executables
+  or file capabilities.
+- Kernel protection directives (`ProtectKernelTunables`, `ProtectKernelModules`,
+  `ProtectControlGroups`), `LockPersonality`, and `RestrictRealtime` can also
+  affect child programs.
+
+Test the drop-in with your actual application, `-exec` command, and credential
+helpers before rolling it out to production.
+
+### Installing and validating the drop-in
+
+Copy `litestream-hardening.conf.example` from
+`/usr/share/doc/litestream/examples/` (or from `etc/` in the release archive),
+adapt `ReadWritePaths` for your directories, and install it on the target Linux
+host:
+
+```sh
+cp /usr/share/doc/litestream/examples/litestream-hardening.conf.example .
+# Edit litestream-hardening.conf.example to set ReadWritePaths for your host
+sudo install -d -m 0755 /etc/systemd/system/litestream.service.d
+sudo install -m 0644 litestream-hardening.conf.example /etc/systemd/system/litestream.service.d/hardening.conf
+sudo systemctl daemon-reload
+systemd-analyze verify litestream.service
+systemctl cat litestream.service
+sudo systemctl restart litestream.service
+journalctl -u litestream.service
+```
+
+After restarting the service:
+
+1. Verify that transactions replicate to your configured destination.
+2. Restore into a separate allowed directory and check the restored database.
+3. Exercise any configured `-exec` command, credential helper, and control
+   socket client.
+4. Check `journalctl -u litestream.service` for permission, read-only
+   filesystem, and namespace errors.
+
+A `systemd-analyze security litestream.service` score alone does not establish
+that replication or recovery works.
+
+To disable the drop-in while preserving any other drop-ins, rename
+`hardening.conf` to `hardening.conf.disabled`, reload systemd, and restart the
+service:
+
+```sh
+sudo mv /etc/systemd/system/litestream.service.d/hardening.conf \
+  /etc/systemd/system/litestream.service.d/hardening.conf.disabled
+sudo systemctl daemon-reload
+sudo systemctl restart litestream.service
+```
+
+### Additional restrictions
+
+The following stricter directives are deliberately omitted from the example
+drop-in. Add them only after validating replication, restore, and application
+behavior on your deployment:
+
+- `PrivateTmp=true` — gives the service and its child processes a private
+  `/tmp` and `/var/tmp`, which can hide a control socket or application files
+  from external clients.
+- `ProtectHome=true` — can hide databases or credentials stored in home
+  directories.
+- `ProcSubset=pid` — hides system information used by process metrics.
+- `RestrictSUIDSGID=true` — can prevent creation of setgid metadata directories.
+- `SystemCallFilter` and `RestrictAddressFamilies` — can break child programs
+  or credential and network helpers; the `@system-service` syscall group
+  requires systemd 239 or newer.
+- `MemoryDenyWriteExecute=true` — can break `-exec` commands that use a JIT
+  runtime.
+- `CapabilityBoundingSet` and a restrictive `UMask` — can change database
+  access, restored-file permissions, or application behavior.
+
+
 ## Further reading
 
 You now have a production-ready replication setup using SQLite and Litestream.
