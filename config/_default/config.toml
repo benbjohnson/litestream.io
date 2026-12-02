@@ -5,9 +5,9 @@ enableEmoji = true
 enableGitInfo = false
 enableRobotsTXT = true
 languageCode = "en-US"
-[pagination]
-pagerSize = 7
+paginate = 7
 rssLimit = 10
+title = "Litestream"
 
 [outputs]
 home = ["HTML", "RSS"]
@@ -62,9 +62,6 @@ rel  = "sitemap"
   [[module.mounts]]
     source = "node_modules/instant.page"
     target = "assets/js/vendor/instant.page"
-  [[module.mounts]]
-    source = "node_modules/lazysizes"
-    target = "assets/js/vendor/lazysizes"
   [[module.mounts]]
     source = "node_modules/flexsearch"
     target = "assets/js/vendor/flexsearch"
