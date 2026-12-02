@@ -16,10 +16,12 @@ When an issue number is provided, execute autonomously from branch creation thro
 
 ## Workflow
 
-1. **Understand the issue** — run `gh issue view <issue-number>`. Identify the doc type (guide, reference, install, concept), target files, and any referenced `benbjohnson/litestream` PRs or commits. When `../litestream` is available locally, verify exact config keys, CLI flags, env vars, defaults, and behavior directly against the source.
+1. **Understand the issue & check open PRs** — run `gh issue view <issue-number>` and `gh pr list --state open --limit 50` to check for existing or community PRs addressing the same issue or files before authoring. Identify the doc type (guide, reference, install, concept), target files, and any referenced `benbjohnson/litestream` PRs or commits. When `../litestream` is available locally, verify exact config keys, CLI flags, env vars, defaults, and behavior directly against the source.
 2. **Determine target branch(es)** — `main` is v0.5.x (default for all new features, v0.5 changes, new guides, or PRs referencing `litestream` main); `docs-v0.3` is maintenance-only. See [style and conventions](references/style-and-conventions.md#version-and-branch-assessment) for the full decision table.
 3. **Research third-party docs (if applicable)** — for external cloud providers or storage backends, verify current endpoints, regions, IAM permissions, and CLI steps against official provider docs and link to them.
-4. **Match existing patterns** — read 2–3 similar pages in `content/guides/` or `content/reference/` before editing. Follow [style and conventions](references/style-and-conventions.md) for frontmatter, shortcodes (`{{< since >}}`, `{{< alert >}}`, `{{< version >}}`), Go version checks, and portable dates.
+4. **Match existing patterns** — read 2–3 similar pages in `content/guides/` or `content/reference/` before editing. Follow [style and conventions](references/style-and-conventions.md) for frontmatter, shortcodes (`{{< since >}}`, `{{< alert >}}`, `{{< version >}}`), Go version checks, and portable dates:
+   - Verify every `{{< since version="..." >}}` badge against `git -C ../litestream tag --contains <commit>` (or the GitHub API) so the version matches the first release containing the commit.
+   - Hugo `{{< alert >}}` shortcodes render raw HTML inside `text="..."` — use `<code>` and `<strong>`, **not** Markdown backticks or `**bold**`.
 5. **Create a fresh branch from `origin/main`:**
 
    ```bash
