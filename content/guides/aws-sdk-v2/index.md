@@ -33,7 +33,7 @@ The SDK upgrade is transparent to users with standard configurations.
 
 ### What Still Works
 
-- Environment variable authentication (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `AWS_SESSION_TOKEN` {{< since version="0.5.19" >}})
+- Environment variable authentication (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `AWS_SESSION_TOKEN`)
 - Configuration file credentials (`access-key-id`, `secret-access-key`)
 - IAM roles on EC2, ECS, and Lambda
 - S3-compatible storage providers (MinIO, DigitalOcean Spaces, Backblaze B2)
@@ -102,9 +102,11 @@ export AWS_SECRET_ACCESS_KEY=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/xxxxxxxxx
 export AWS_REGION=us-east-1
 ```
 
-{{< since version="0.5.19" >}} For temporary AWS STS or assumed-role
-credentials, also export `AWS_SESSION_TOKEN` (used automatically for both
-`s3://` replica URLs and the AWS SDK default credential chain):
+For temporary AWS STS or assumed-role credentials, also export
+`AWS_SESSION_TOKEN` (used automatically via the AWS SDK default credential
+chain whenever `access-key-id` and `secret-access-key` are not set in the
+configuration file; {{< since version="0.5.19" >}} also applied to replica URLs
+registered via `litestream register` or opened by the VFS extension):
 
 ```sh
 export AWS_ACCESS_KEY_ID=ASIAxxxxxxxxxxxxxxxx

@@ -91,8 +91,8 @@ export AWS_ACCESS_KEY_ID=AKIAxxxxxxxxxxxxxxxx
 export AWS_SECRET_ACCESS_KEY=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/xxxxxxxxx
 ```
 
-{{< since version="0.5.19" >}} If you are using temporary AWS STS or assumed-role
-credentials, also export `AWS_SESSION_TOKEN`:
+If you are using temporary AWS STS or assumed-role credentials, also export
+`AWS_SESSION_TOKEN`:
 
 ```sh
 export AWS_ACCESS_KEY_ID=ASIAxxxxxxxxxxxxxxxx
@@ -160,9 +160,9 @@ dbs:
 
 {{< since version="0.5.0" >}} Litestream v0.5.0+ uses AWS SDK v2, which maintains compatibility with existing authentication methods.
 
-{{< since version="0.5.19" >}} To use temporary AWS STS or assumed-role
-credentials with a configuration file, omit `access-key-id` and
-`secret-access-key` from the YAML file and provide `AWS_ACCESS_KEY_ID`,
+To use temporary AWS STS or assumed-role credentials with a configuration file,
+omit `access-key-id` and `secret-access-key` from the YAML file (do not expand
+temporary keys with `${...}`) and provide `AWS_ACCESS_KEY_ID`,
 `AWS_SECRET_ACCESS_KEY`, and `AWS_SESSION_TOKEN` via environment variables (or
 rely on an IAM role).
 
