@@ -151,7 +151,7 @@ db.execute("ATTACH DATABASE 'file:replica.db?vfs=litestream' AS replica")
 
 Configure the replica location with
 [environment variables](#configuration-environment-variables) below or, from
-v0.5.17, per database with URI parameters.
+v0.5.17, per database with [URI parameters](#configuration-uri-parameters).
 
 The environment is process-wide, and the extension reads it once when it
 registers the VFS. Set `LITESTREAM_REPLICA_URL` in the shell or in your process
@@ -160,17 +160,13 @@ manager **before your application starts**; setting it from inside the process
 extension's embedded runtime.
 
 {{< since version="0.5.17" >}} Registration no longer requires
-`LITESTREAM_REPLICA_URL`. Per-database configuration belongs in the
-`replica_url` URI parameter (`file:replica.db?vfs=litestream&replica_url=...`),
-which is read per connection and does not touch the process-wide environment.
+`LITESTREAM_REPLICA_URL`. Per-database replica locations and runtime settings
+can be supplied as [URI parameters](#configuration-uri-parameters)
+(`file:replica.db?vfs=litestream&replica_url=...`), which are read per
+connection and avoid the process-wide environment entirely.
 
 Opening a database with no replica location from either source fails with a
 generic SQLite error that does not name the cause.
-
-{{< since version="0.5.17" >}} The replica location and the runtime settings can
-also be supplied as [URI parameters](#configuration-uri-parameters) on the
-database URI, which avoids the environment entirely.
-
 
 ## Build requirements
 
