@@ -238,6 +238,7 @@ Restoration will only run if the output database file does not exist so you cann
     <li><a href="#examples">Examples</a>
       <ul>
         <li><a href="#database-restore">Database restore</a></li>
+        <li><a href="#restore-with-config-from-standard-input">Restore with config from standard input</a></li>
         <li><a href="#replica-url-restore">Replica URL restore</a></li>
         <li><a href="#restore-to-new-path">Restore to new path</a></li>
         <li><a href="#point-in-time-restore">Point-in-time restore</a></li>
@@ -335,7 +336,7 @@ as on a development machine.</p>
     Output raw JSON instead of human-readable text.
 
 -config PATH
-    Specifies the configuration file.
+    Specifies the configuration file. Use &#34;-&#34; to read from standard input.
     Defaults to /etc/litestream.yml
 
 -no-expand-env
@@ -656,6 +657,13 @@ fresh restore to recover.</p>
 <p>Restore the latest replica for the <code>/var/lib/db</code> database to its original
 location:</p>
 <pre tabindex="0"><code>$ litestream restore /var/lib/db
+</code></pre><h3 id="restore-with-config-from-standard-input">Restore with config from standard input<a href="#restore-with-config-from-standard-input" class="anchor" aria-hidden="true">#</a> </h3>
+<p><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.19">
+    v0.5.19
+</span>
+ Pipe YAML configuration from standard input using
+<code>-config -</code>:</p>
+<pre tabindex="0"><code>$ cat /path/to/litestream.yml | litestream restore -config - /var/lib/db
 </code></pre><h3 id="replica-url-restore">Replica URL restore<a href="#replica-url-restore" class="anchor" aria-hidden="true">#</a> </h3>
 <p>Restore from an S3 replica URL to <code>/tmp/my.db</code>:</p>
 <pre tabindex="0"><code>$ litestream restore -o /tmp/my.db s3://mybkt.litestream.io/my.db

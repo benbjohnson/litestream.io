@@ -22,7 +22,7 @@
 <meta name="twitter:title" content="Configuration File">
 <meta name="twitter:description" content="The YAML configuration file provides a way to list databases and replicas that Litestream should manage. In addition, there are global variables that can be applied to all replicas.
 The default path for the configuration file is /etc/litestream.yml.
-Variable expansion By default, Litestream will perform environment variable expansion within the config file before reading it. Any references to $VAR or ${VAR} formatted variables will be replaced with their environment variable values.">
+Reading from standard input v0.5.19 Pass -config - (or set LITESTREAM_CONFIG=-) to read YAML configuration from standard input instead of a file on disk. This is useful in containers, CI/CD pipelines, and scripts where configuration is generated dynamically without writing a temporary file.">
 <meta name="twitter:site" content="@litestreamio">
 <meta name="twitter:creator" content="@benbjohnson">
 
@@ -208,6 +208,7 @@ Variable expansion By default, Litestream will perform environment variable expa
   <ul>
     <li>
       <ul>
+        <li><a href="#reading-from-standard-input">Reading from standard input</a></li>
         <li><a href="#variable-expansion">Variable expansion</a></li>
         <li><a href="#environment-variables">Environment Variables</a></li>
         <li><a href="#configuration-validation-warnings">Configuration validation warnings</a></li>
@@ -281,6 +282,39 @@ Variable expansion By default, Litestream will perform environment variable expa
 Litestream should manage. In addition, there are global variables that can be
 applied to all replicas.</p>
 <p>The default path for the configuration file is <code>/etc/litestream.yml</code>.</p>
+<h3 id="reading-from-standard-input">Reading from standard input<a href="#reading-from-standard-input" class="anchor" aria-hidden="true">#</a> </h3>
+<p><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.19">
+    v0.5.19
+</span>
+ Pass <code>-config -</code> (or set <code>LITESTREAM_CONFIG=-</code>)
+to read YAML configuration from standard input instead of a file on disk. This
+is useful in containers, CI/CD pipelines, and scripts where configuration is
+generated dynamically without writing a temporary file.</p>
+<p>Reading configuration from standard input is supported across all CLI
+subcommands that accept <code>-config</code>: <a href="https://litestream.io/reference/replicate/"><code>replicate</code></a>,
+<a href="https://litestream.io/reference/restore/"><code>restore</code></a>, <a href="https://litestream.io/reference/databases/"><code>databases</code></a>,
+<a href="https://litestream.io/reference/ltx/"><code>ltx</code></a>, <a href="https://litestream.io/reference/status/"><code>status</code></a>, and
+<a href="https://litestream.io/reference/reset/"><code>reset</code></a>.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl"><span class="c1"># Pipe an existing or generated configuration into Litestream</span>
+</span></span><span class="line"><span class="cl">cat /path/to/litestream.yml <span class="p">|</span> litestream databases -config -
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c1"># Pass inline YAML with a quoted heredoc</span>
+</span></span><span class="line"><span class="cl">litestream replicate -config - <span class="s">&lt;&lt;&#39;EOF&#39;
+</span></span></span><span class="line"><span class="cl"><span class="s">dbs:
+</span></span></span><span class="line"><span class="cl"><span class="s">  - path: /var/lib/mydb.db
+</span></span></span><span class="line"><span class="cl"><span class="s">    replica:
+</span></span></span><span class="line"><span class="cl"><span class="s">      url: s3://mybucket/mydb
+</span></span></span><span class="line"><span class="cl"><span class="s">EOF</span>
+</span></span></code></pre></div><p>Environment variable expansion still runs by default when reading from standard
+input. Pass <code>-no-expand-env</code> to disable it. Quote the heredoc delimiter
+(<code>&lt;&lt;'EOF'</code>) so the shell passes <code>$VAR</code> and <code>$PID</code> references through to
+Litestream; with an unquoted delimiter, the shell expands them first and
+<code>-no-expand-env</code> has no effect.</p>
+<p>Litestream reads standard input until EOF, and an empty input parses as an
+empty configuration without an error—in shell pipelines, enable
+<code>set -o pipefail</code> so config-generation failures are not silently ignored. When
+using the <a href="https://litestream.io/reference/mcp/">MCP server</a>, MCP tools shell out to the
+<code>litestream</code> CLI and cannot reuse a configuration passed over standard input.</p>
 <h3 id="variable-expansion">Variable expansion<a href="#variable-expansion" class="anchor" aria-hidden="true">#</a> </h3>
 <p>By default, Litestream will perform environment variable expansion within the
 config file before reading it. Any references to <code>$VAR</code> or <code>${VAR}</code> formatted
@@ -348,7 +382,7 @@ especially useful in containerized environments, Kubernetes, and secret manageme
 <tr>
 <td><code>LITESTREAM_CONFIG</code></td>
 <td>Config file path</td>
-<td>Overrides default <code>/etc/litestream.yml</code></td>
+<td>Overrides default <code>/etc/litestream.yml</code>; use <code>-</code> to read from stdin</td>
 </tr>
 </tbody>
 </table>
@@ -1884,6 +1918,14 @@ files.</p>
 <li><strong>Gap detection</strong> — Identifies holes in the transaction log</li>
 <li><strong>Overlap detection</strong> — Identifies duplicate transaction ranges</li>
 </ul>
+<p><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.18">
+    v0.5.18
+</span>
+ When <a href="https://litestream.io/reference/metrics/">Prometheus metrics</a>
+are enabled, validation results are exported as
+<a href="https://litestream.io/reference/metrics/#validation-metrics">Validation Metrics</a>
+(<code>litestream_validation_checks_total</code>, <code>litestream_last_validation_success</code>,
+and <code>litestream_last_validation_success_timestamp_seconds</code>).</p>
 <h3 id="encryption">Encryption<a href="#encryption" class="anchor" aria-hidden="true">#</a> </h3>
 <div class="alert alert-warning d-flex" role="alert">
   <div class="flex-shrink-1 alert-icon">⛔️</div>

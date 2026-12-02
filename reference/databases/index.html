@@ -21,7 +21,7 @@
 <meta name="twitter:image" content="https://litestream.io/images/twitter-image.png">
 <meta name="twitter:title" content="Command: databases">
 <meta name="twitter:description" content="The databases command lists all databases in the configuration file along with their associated replica.
-Usage litestream databases [arguments] Arguments -config PATH Specifies the configuration file. Defaults to /etc/litestream.yml -json Output raw JSON instead of human-readable text. -no-expand-env Disables environment variable expansion in configuration file. Output By default, the databases command prints an aligned, human-readable table with one row per database:
+Usage litestream databases [arguments] Arguments -config PATH Specifies the configuration file. Use &#34;-&#34; to read from standard input. Defaults to /etc/litestream.yml -json Output raw JSON instead of human-readable text. -no-expand-env Disables environment variable expansion in configuration file. Output By default, the databases command prints an aligned, human-readable table with one row per database:
 Column Description path Path to the SQLite database replica Type of the configured replica JSON output v0.">
 <meta name="twitter:site" content="@litestreamio">
 <meta name="twitter:creator" content="@benbjohnson">
@@ -216,6 +216,7 @@ Column Description path Path to the SQLite database replica Type of the configur
     <li><a href="#examples">Examples</a>
       <ul>
         <li><a href="#list-all-databases">List all databases</a></li>
+        <li><a href="#read-config-from-standard-input">Read config from standard input</a></li>
         <li><a href="#json-output-1">JSON output</a></li>
       </ul>
     </li>
@@ -234,7 +235,7 @@ their associated replica.</p>
 <pre tabindex="0"><code>litestream databases [arguments]
 </code></pre><h2 id="arguments">Arguments<a href="#arguments" class="anchor" aria-hidden="true">#</a> </h2>
 <pre tabindex="0"><code>-config PATH
-    Specifies the configuration file.
+    Specifies the configuration file. Use &#34;-&#34; to read from standard input.
     Defaults to /etc/litestream.yml
 
 -json
@@ -298,6 +299,15 @@ complete schema documentation.</p>
 <p>This example shows a single database <code>/var/lib/db</code> defined in the configuration
 file with a <code>file</code> replica:</p>
 <pre tabindex="0"><code>$ litestream databases
+path         replica
+/var/lib/db  file
+</code></pre><h3 id="read-config-from-standard-input">Read config from standard input<a href="#read-config-from-standard-input" class="anchor" aria-hidden="true">#</a> </h3>
+<p><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.19">
+    v0.5.19
+</span>
+ Pipe YAML configuration from standard input using
+<code>-config -</code>:</p>
+<pre tabindex="0"><code>$ cat /path/to/litestream.yml | litestream databases -config -
 path         replica
 /var/lib/db  file
 </code></pre><h3 id="json-output-1">JSON output<a href="#json-output-1" class="anchor" aria-hidden="true">#</a> </h3>

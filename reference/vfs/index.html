@@ -225,6 +225,16 @@ Installation via package managers v0.5.14 The VFS extension is distributed as li
         <li><a href="#hydration-configuration">Hydration configuration</a></li>
       </ul>
     </li>
+    <li><a href="#configuration-uri-parameters">Configuration (URI parameters)</a>
+      <ul>
+        <li><a href="#sqlite3-cli-example">sqlite3 CLI example</a></li>
+        <li><a href="#python-example">Python example</a></li>
+        <li><a href="#nodejs-example">Node.js example</a></li>
+        <li><a href="#ruby-example">Ruby example</a></li>
+      </ul>
+    </li>
+    <li><a href="#configuration-go-registry">Configuration (Go registry)</a></li>
+    <li><a href="#configuration-precedence">Configuration precedence</a></li>
     <li><a href="#pragmas--sql-functions">PRAGMAs &amp; SQL functions</a>
       <ul>
         <li><a href="#pragma-litestream_txid">PRAGMA litestream_txid</a></li>
@@ -282,16 +292,16 @@ platforms, eliminating the need for manual downloads or CGO builds.</p>
 </span></span></code></pre></div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="cl"><span class="kn">import</span> <span class="nn">sqlite3</span>
 </span></span><span class="line"><span class="cl"><span class="kn">import</span> <span class="nn">litestream_vfs</span>
 </span></span><span class="line"><span class="cl">
-</span></span><span class="line"><span class="cl"><span class="n">conn</span> <span class="o">=</span> <span class="n">sqlite3</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="s2">&#34;:memory:&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="n">conn</span> <span class="o">=</span> <span class="n">sqlite3</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="s2">&#34;:memory:&#34;</span><span class="p">,</span> <span class="n">uri</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </span></span><span class="line"><span class="cl"><span class="n">litestream_vfs</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">conn</span><span class="p">)</span>
 </span></span><span class="line"><span class="cl">
 </span></span><span class="line"><span class="cl"><span class="c1"># Open a replica database</span>
 </span></span><span class="line"><span class="cl"><span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&#34;ATTACH DATABASE &#39;file:replica.db?vfs=litestream&#39; AS replica&#34;</span><span class="p">)</span>
 </span></span></code></pre></div><h3 id="nodejs">Node.js<a href="#nodejs" class="anchor" aria-hidden="true">#</a> </h3>
-<p>Install from npm:</p>
-<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-sh" data-lang="sh"><span class="line"><span class="cl">npm install litestream-vfs
-</span></span></code></pre></div><p>The package uses <code>optionalDependencies</code> to install only the binary for your
-platform automatically.</p>
+<p>Install from npm, along with the <code>sqlite3</code> package used by the example below:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-sh" data-lang="sh"><span class="line"><span class="cl">npm install litestream-vfs sqlite3
+</span></span></code></pre></div><p>The <code>litestream-vfs</code> package uses <code>optionalDependencies</code> to install only the
+binary for your platform automatically.</p>
 <p><strong>API:</strong></p>
 <ul>
 <li><code>getLoadablePath()</code> — Return the path to the shared library</li>
@@ -299,15 +309,30 @@ platform automatically.</p>
 <p><strong>Example:</strong></p>
 <p>Set the replica URL in the shell before starting Node.js:</p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-sh" data-lang="sh"><span class="line"><span class="cl"><span class="nb">export</span> <span class="nv">LITESTREAM_REPLICA_URL</span><span class="o">=</span>s3://mybucket/db
-</span></span></code></pre></div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-javascript" data-lang="javascript"><span class="line"><span class="cl"><span class="kr">const</span> <span class="nx">Database</span> <span class="o">=</span> <span class="nx">require</span><span class="p">(</span><span class="s1">&#39;better-sqlite3&#39;</span><span class="p">);</span>
+</span></span></code></pre></div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-javascript" data-lang="javascript"><span class="line"><span class="cl"><span class="kr">const</span> <span class="nx">sqlite3</span> <span class="o">=</span> <span class="nx">require</span><span class="p">(</span><span class="s1">&#39;sqlite3&#39;</span><span class="p">);</span>
 </span></span><span class="line"><span class="cl"><span class="kr">const</span> <span class="p">{</span> <span class="nx">getLoadablePath</span> <span class="p">}</span> <span class="o">=</span> <span class="nx">require</span><span class="p">(</span><span class="s1">&#39;litestream-vfs&#39;</span><span class="p">);</span>
 </span></span><span class="line"><span class="cl">
-</span></span><span class="line"><span class="cl"><span class="kr">const</span> <span class="nx">db</span> <span class="o">=</span> <span class="k">new</span> <span class="nx">Database</span><span class="p">(</span><span class="s1">&#39;:memory:&#39;</span><span class="p">);</span>
-</span></span><span class="line"><span class="cl"><span class="nx">db</span><span class="p">.</span><span class="nx">loadExtension</span><span class="p">(</span><span class="nx">getLoadablePath</span><span class="p">());</span>
+</span></span><span class="line"><span class="cl"><span class="kr">const</span> <span class="nx">flags</span> <span class="o">=</span> <span class="nx">sqlite3</span><span class="p">.</span><span class="nx">OPEN_READWRITE</span> <span class="o">|</span> <span class="nx">sqlite3</span><span class="p">.</span><span class="nx">OPEN_CREATE</span> <span class="o">|</span> <span class="nx">sqlite3</span><span class="p">.</span><span class="nx">OPEN_URI</span><span class="p">;</span>
 </span></span><span class="line"><span class="cl">
-</span></span><span class="line"><span class="cl"><span class="c1">// Open a replica database
-</span></span></span><span class="line"><span class="cl"><span class="c1"></span><span class="nx">db</span><span class="p">.</span><span class="nx">exec</span><span class="p">(</span><span class="s2">&#34;ATTACH DATABASE &#39;file:replica.db?vfs=litestream&#39; AS replica&#34;</span><span class="p">);</span>
-</span></span></code></pre></div><h3 id="ruby">Ruby<a href="#ruby" class="anchor" aria-hidden="true">#</a> </h3>
+</span></span><span class="line"><span class="cl"><span class="kr">const</span> <span class="nx">db</span> <span class="o">=</span> <span class="k">new</span> <span class="nx">sqlite3</span><span class="p">.</span><span class="nx">Database</span><span class="p">(</span><span class="s1">&#39;:memory:&#39;</span><span class="p">,</span> <span class="nx">flags</span><span class="p">,</span> <span class="p">(</span><span class="nx">err</span><span class="p">)</span> <span class="p">=&gt;</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="k">if</span> <span class="p">(</span><span class="nx">err</span><span class="p">)</span> <span class="k">throw</span> <span class="nx">err</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">  <span class="nx">db</span><span class="p">.</span><span class="nx">loadExtension</span><span class="p">(</span><span class="nx">getLoadablePath</span><span class="p">(),</span> <span class="p">(</span><span class="nx">err</span><span class="p">)</span> <span class="p">=&gt;</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="k">if</span> <span class="p">(</span><span class="nx">err</span><span class="p">)</span> <span class="k">throw</span> <span class="nx">err</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="c1">// Open a replica database
+</span></span></span><span class="line"><span class="cl"><span class="c1"></span>    <span class="nx">db</span><span class="p">.</span><span class="nx">exec</span><span class="p">(</span><span class="s2">&#34;ATTACH DATABASE &#39;file:replica.db?vfs=litestream&#39; AS replica&#34;</span><span class="p">,</span> <span class="p">(</span><span class="nx">err</span><span class="p">)</span> <span class="p">=&gt;</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">      <span class="k">if</span> <span class="p">(</span><span class="nx">err</span><span class="p">)</span> <span class="k">throw</span> <span class="nx">err</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="p">});</span>
+</span></span><span class="line"><span class="cl">  <span class="p">});</span>
+</span></span><span class="line"><span class="cl"><span class="p">});</span>
+</span></span></code></pre></div><p>The example uses the <code>sqlite3</code> package because the VFS is selected through a URI
+filename, and SQLite parses one only when URI filenames are enabled (for example,
+with <code>SQLITE_OPEN_URI</code>). <code>better-sqlite3</code> does not enable URI filenames by
+default, so it treats <code>file:replica.db?vfs=litestream</code> as a literal filename and
+attaches an empty database by that name. Its only switch is the undocumented
+<code>SQLITE_USE_URI=1</code> environment variable, read when the module loads. Without it,
+the <code>ATTACH</code> succeeds and leaves a file named <code>file:replica.db?vfs=litestream</code>
+in the working directory; the failure surfaces later as a missing-table error.</p>
+<h3 id="ruby">Ruby<a href="#ruby" class="anchor" aria-hidden="true">#</a> </h3>
 <p>Install from RubyGems:</p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-sh" data-lang="sh"><span class="line"><span class="cl">gem install litestream-vfs
 </span></span></code></pre></div><p>Platform-specific gems are published for each supported platform.</p>
@@ -335,6 +360,12 @@ process environment <strong>before your application starts</strong> — the exte
 initialize without it. Setting it from inside the process (e.g. <code>os.environ</code>,
 <code>process.env</code>, or <code>ENV</code>) is not reliably visible to the extension&rsquo;s embedded
 runtime, so export it in the shell or set it in your process manager instead.</p>
+<p><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.17">
+    v0.5.17
+</span>
+ The replica location and the runtime settings can
+also be supplied as <a href="#configuration-uri-parameters">URI parameters</a> on the
+database URI, which avoids the environment entirely.</p>
 <h2 id="build-requirements">Build requirements<a href="#build-requirements" class="anchor" aria-hidden="true">#</a> </h2>
 <ul>
 <li>Go 1.26+ with a working CGO toolchain (gcc/clang).</li>
@@ -466,7 +497,12 @@ respective SDKs. For example: <code>AWS_ACCESS_KEY_ID</code>, <code>AWS_SECRET_A
 </ul>
 <h3 id="runtime-tuning">Runtime tuning<a href="#runtime-tuning" class="anchor" aria-hidden="true">#</a> </h3>
 <p>VFS runtime tuning is set in code (Go) by adjusting <code>VFS.PollInterval</code> (default
-<code>1s</code>) and <code>VFS.CacheSize</code> (default <code>10MB</code>).</p>
+<code>1s</code>) and <code>VFS.CacheSize</code> (default <code>10MB</code>). <span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.17">
+    v0.5.17
+</span>
+ Both
+are also settable per connection through the <code>poll_interval</code> and <code>cache_size</code>
+<a href="#configuration-uri-parameters">URI parameters</a>.</p>
 <h3 id="write-mode-configuration">Write mode configuration<a href="#write-mode-configuration" class="anchor" aria-hidden="true">#</a> </h3>
 <p>Write mode enables the VFS to sync writes back to object storage instead of
 being read-only. See the <a href="/guides/vfs-write-mode">VFS Write Mode Guide</a> for
@@ -543,6 +579,206 @@ hydration file to track the current transaction ID (TXID). On the next open, if
 both files exist, hydration resumes from the saved TXID instead of performing a
 full restore. See the <a href="/guides/vfs-hydration/#persistence--resume-behavior">VFS Hydration Guide</a>
 for details.</p>
+<h2 id="configuration-uri-parameters">Configuration (URI parameters)<a href="#configuration-uri-parameters" class="anchor" aria-hidden="true">#</a> </h2>
+<p><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.17">
+    v0.5.17
+</span>
+ The VFS reads its configuration from the database
+URI when a connection opens, so each connection can point at a different replica
+or use different tuning without touching the process environment.</p>
+<p><code>setenv()</code> is not thread-safe on Linux, so an application that learns its
+replica location after startup cannot safely set <code>LITESTREAM_REPLICA_URL</code> from
+inside the process. URI parameters and the
+<a href="#configuration-go-registry">config registry</a> avoid the environment entirely.</p>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>replica_url</code></td>
+<td>string</td>
+<td>value of <code>LITESTREAM_REPLICA_URL</code></td>
+<td>Replica location for this connection, using the same URL schemes as the environment variable</td>
+</tr>
+<tr>
+<td><code>write_enabled</code></td>
+<td>boolean</td>
+<td><code>false</code></td>
+<td>Enable <a href="/guides/vfs-write-mode">write mode</a></td>
+</tr>
+<tr>
+<td><code>sync_interval</code></td>
+<td>duration</td>
+<td><code>1s</code></td>
+<td>How often write mode syncs to the replica</td>
+</tr>
+<tr>
+<td><code>buffer_path</code></td>
+<td>string</td>
+<td>temp file</td>
+<td>Local write buffer path for crash recovery</td>
+</tr>
+<tr>
+<td><code>hydration_enabled</code></td>
+<td>boolean</td>
+<td><code>false</code></td>
+<td>Enable background <a href="/guides/vfs-hydration">hydration</a></td>
+</tr>
+<tr>
+<td><code>hydration_path</code></td>
+<td>string</td>
+<td>temp file</td>
+<td>Local file path for the hydrated database</td>
+</tr>
+<tr>
+<td><code>poll_interval</code></td>
+<td>duration</td>
+<td><code>1s</code></td>
+<td>How often to poll the replica for new LTX files</td>
+</tr>
+<tr>
+<td><code>cache_size</code></td>
+<td>integer</td>
+<td><code>10485760</code></td>
+<td>Page cache size in bytes</td>
+</tr>
+</tbody>
+</table>
+<p>No parameter is required on its own, but a connection needs a replica URL from
+one source or another. If no replica URL comes from the URI, the registry, or
+<code>LITESTREAM_REPLICA_URL</code>, the open fails.</p>
+<p>Durations use Go syntax (<code>250ms</code>, <code>5s</code>, <code>2m</code>). Booleans accept <code>true</code> (any
+case) or <code>1</code>; any other value is treated as false. <code>cache_size</code> is a plain byte
+count with no unit suffix. An unparseable duration or cache size also fails the
+open. Parameters the VFS does not recognize are ignored, so driver options such
+as <code>_busy_timeout</code> can share the same URI.</p>
+<p>SQLite does not carry the VFS&rsquo;s error text back to the client, so a bad
+parameter surfaces as a generic failure such as <code>SQL logic error</code> rather than
+naming the cause. Check the parameter values in the URI when an open fails
+unexpectedly.</p>
+<p>Setting <code>replica_url</code> creates a replica client dedicated to that connection,
+which is closed when the connection closes.</p>
+<p>If the replica URL carries its own query parameters, percent-encode it so its
+<code>&amp;</code> separators are not read as parameters of the outer URI:</p>
+<pre tabindex="0"><code>file:replica.db?vfs=litestream&amp;replica_url=s3%3A%2F%2Fmybucket%2Fdb%3Fendpoint%3Dminio.example.com
+</code></pre><p>URI parameters only reach the VFS when the SQLite client enables URI filename
+handling (<code>SQLITE_OPEN_URI</code>). The <code>sqlite3</code> CLI and the Ruby <code>sqlite3</code> gem (with
+its vendored SQLite) enable it by default; Python&rsquo;s <code>sqlite3</code> module requires
+<code>uri=True</code> on <code>sqlite3.connect()</code>. <code>better-sqlite3</code> does not enable URI
+filenames by default; its only switch is the undocumented <code>SQLITE_USE_URI=1</code>
+environment variable, read when the module loads. Without it, <code>better-sqlite3</code>
+treats the whole string as a literal filename and attaches an empty database
+instead of the replica. Use the <code>sqlite3</code> package with the <code>OPEN_URI</code> flag on
+Node.js.</p>
+<h3 id="sqlite3-cli-example">sqlite3 CLI example<a href="#sqlite3-cli-example" class="anchor" aria-hidden="true">#</a> </h3>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-sh" data-lang="sh"><span class="line"><span class="cl">sqlite3
+</span></span><span class="line"><span class="cl">sqlite&gt; .load ./dist/litestream-vfs sqlite3_litestreamvfs_init
+</span></span><span class="line"><span class="cl">sqlite&gt; .open <span class="s1">&#39;file:replica.db?vfs=litestream&amp;replica_url=s3://mybucket/db&amp;poll_interval=5s&#39;</span>
+</span></span></code></pre></div><h3 id="python-example">Python example<a href="#python-example" class="anchor" aria-hidden="true">#</a> </h3>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="cl"><span class="kn">import</span> <span class="nn">sqlite3</span>
+</span></span><span class="line"><span class="cl"><span class="kn">import</span> <span class="nn">litestream_vfs</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="n">conn</span> <span class="o">=</span> <span class="n">sqlite3</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="s2">&#34;:memory:&#34;</span><span class="p">,</span> <span class="n">uri</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="n">litestream_vfs</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">conn</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+</span></span><span class="line"><span class="cl">    <span class="s2">&#34;ATTACH DATABASE &#39;file:replica.db?vfs=litestream&#34;</span>
+</span></span><span class="line"><span class="cl">    <span class="s2">&#34;&amp;replica_url=s3://mybucket/db&amp;poll_interval=5s&#39; AS replica&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="p">)</span>
+</span></span></code></pre></div><h3 id="nodejs-example">Node.js example<a href="#nodejs-example" class="anchor" aria-hidden="true">#</a> </h3>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-javascript" data-lang="javascript"><span class="line"><span class="cl"><span class="kr">const</span> <span class="nx">sqlite3</span> <span class="o">=</span> <span class="nx">require</span><span class="p">(</span><span class="s1">&#39;sqlite3&#39;</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl"><span class="kr">const</span> <span class="p">{</span> <span class="nx">getLoadablePath</span> <span class="p">}</span> <span class="o">=</span> <span class="nx">require</span><span class="p">(</span><span class="s1">&#39;litestream-vfs&#39;</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="kr">const</span> <span class="nx">flags</span> <span class="o">=</span> <span class="nx">sqlite3</span><span class="p">.</span><span class="nx">OPEN_READWRITE</span> <span class="o">|</span> <span class="nx">sqlite3</span><span class="p">.</span><span class="nx">OPEN_CREATE</span> <span class="o">|</span> <span class="nx">sqlite3</span><span class="p">.</span><span class="nx">OPEN_URI</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="kr">const</span> <span class="nx">db</span> <span class="o">=</span> <span class="k">new</span> <span class="nx">sqlite3</span><span class="p">.</span><span class="nx">Database</span><span class="p">(</span><span class="s1">&#39;:memory:&#39;</span><span class="p">,</span> <span class="nx">flags</span><span class="p">,</span> <span class="p">(</span><span class="nx">err</span><span class="p">)</span> <span class="p">=&gt;</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="k">if</span> <span class="p">(</span><span class="nx">err</span><span class="p">)</span> <span class="k">throw</span> <span class="nx">err</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">  <span class="nx">db</span><span class="p">.</span><span class="nx">loadExtension</span><span class="p">(</span><span class="nx">getLoadablePath</span><span class="p">(),</span> <span class="p">(</span><span class="nx">err</span><span class="p">)</span> <span class="p">=&gt;</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="k">if</span> <span class="p">(</span><span class="nx">err</span><span class="p">)</span> <span class="k">throw</span> <span class="nx">err</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">db</span><span class="p">.</span><span class="nx">exec</span><span class="p">(</span>
+</span></span><span class="line"><span class="cl">      <span class="s2">&#34;ATTACH DATABASE &#39;file:replica.db?vfs=litestream&#34;</span> <span class="o">+</span>
+</span></span><span class="line"><span class="cl">      <span class="s2">&#34;&amp;replica_url=s3://mybucket/db&amp;poll_interval=5s&#39; AS replica&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="p">(</span><span class="nx">err</span><span class="p">)</span> <span class="p">=&gt;</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="k">if</span> <span class="p">(</span><span class="nx">err</span><span class="p">)</span> <span class="k">throw</span> <span class="nx">err</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">      <span class="p">}</span>
+</span></span><span class="line"><span class="cl">    <span class="p">);</span>
+</span></span><span class="line"><span class="cl">  <span class="p">});</span>
+</span></span><span class="line"><span class="cl"><span class="p">});</span>
+</span></span></code></pre></div><h3 id="ruby-example">Ruby example<a href="#ruby-example" class="anchor" aria-hidden="true">#</a> </h3>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-ruby" data-lang="ruby"><span class="line"><span class="cl"><span class="nb">require</span> <span class="s1">&#39;sqlite3&#39;</span>
+</span></span><span class="line"><span class="cl"><span class="nb">require</span> <span class="s1">&#39;litestream_vfs&#39;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="n">db</span> <span class="o">=</span> <span class="no">SQLite3</span><span class="o">::</span><span class="no">Database</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="s1">&#39;:memory:&#39;</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="no">LitestreamVfs</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">db</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&#34;ATTACH DATABASE &#39;file:replica.db?vfs=litestream&#34;</span> <span class="p">\</span>
+</span></span><span class="line"><span class="cl">           <span class="s2">&#34;&amp;replica_url=s3://mybucket/db&amp;poll_interval=5s&#39; AS replica&#34;</span><span class="p">)</span>
+</span></span></code></pre></div><h2 id="configuration-go-registry">Configuration (Go registry)<a href="#configuration-go-registry" class="anchor" aria-hidden="true">#</a> </h2>
+<p><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.17">
+    v0.5.17
+</span>
+ Go applications that link the VFS directly can
+register configuration by database name instead of encoding it in the URI:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-go" data-lang="go"><span class="line"><span class="cl"><span class="c1">// Package litestream (requires -tags vfs)
+</span></span></span><span class="line"><span class="cl"><span class="c1"></span><span class="kd">func</span> <span class="nf">SetVFSConfig</span><span class="p">(</span><span class="nx">dbName</span> <span class="kt">string</span><span class="p">,</span> <span class="nx">cfg</span> <span class="o">*</span><span class="nx">VFSConfig</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="kd">func</span> <span class="nf">GetVFSConfig</span><span class="p">(</span><span class="nx">dbName</span> <span class="kt">string</span><span class="p">)</span> <span class="o">*</span><span class="nx">VFSConfig</span>
+</span></span><span class="line"><span class="cl"><span class="kd">func</span> <span class="nf">DeleteVFSConfig</span><span class="p">(</span><span class="nx">dbName</span> <span class="kt">string</span><span class="p">)</span>
+</span></span></code></pre></div><p>The registry is mutex-guarded and can be written at any point in the process
+lifetime, including while other connections are open. <code>SetVFSConfig</code> stores a
+copy of the config and <code>GetVFSConfig</code> returns a copy, so a caller cannot mutate
+registry state after handing it over.</p>
+<p><code>dbName</code> is the database path exactly as it appears in the URI before the <code>?</code>.
+For <code>file:/var/data/replica.db?vfs=litestream</code> the key is
+<code>/var/data/replica.db</code>; for <code>file:replica.db?vfs=litestream</code> it is
+<code>replica.db</code>. The VFS does not resolve relative paths, so the key has to match
+the string the connection uses.</p>
+<p><code>VFSConfig</code> mirrors the URI parameters. The optional fields are pointers so an
+unset field falls back to the VFS default rather than to its zero value:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-go" data-lang="go"><span class="line"><span class="cl"><span class="kd">type</span> <span class="nx">VFSConfig</span> <span class="kd">struct</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">ReplicaURL</span>       <span class="kt">string</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">WriteEnabled</span>     <span class="o">*</span><span class="kt">bool</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">SyncInterval</span>     <span class="o">*</span><span class="nx">time</span><span class="p">.</span><span class="nx">Duration</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">BufferPath</span>       <span class="kt">string</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">HydrationEnabled</span> <span class="o">*</span><span class="kt">bool</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">HydrationPath</span>    <span class="kt">string</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">PollInterval</span>     <span class="o">*</span><span class="nx">time</span><span class="p">.</span><span class="nx">Duration</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">CacheSize</span>        <span class="o">*</span><span class="kt">int</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span></code></pre></div><p>Example (register the VFS as shown in
+<a href="/guides/vfs/#using-the-vfs-from-go">Using the VFS from Go</a> and build with
+<code>-tags vfs</code>):</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-go" data-lang="go"><span class="line"><span class="cl"><span class="nx">pollInterval</span> <span class="o">:=</span> <span class="mi">5</span> <span class="o">*</span> <span class="nx">time</span><span class="p">.</span><span class="nx">Second</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="nx">litestream</span><span class="p">.</span><span class="nf">SetVFSConfig</span><span class="p">(</span><span class="s">&#34;/var/data/replica.db&#34;</span><span class="p">,</span> <span class="o">&amp;</span><span class="nx">litestream</span><span class="p">.</span><span class="nx">VFSConfig</span><span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">ReplicaURL</span><span class="p">:</span>   <span class="s">&#34;s3://mybucket/db&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">PollInterval</span><span class="p">:</span> <span class="o">&amp;</span><span class="nx">pollInterval</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl"><span class="p">})</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="nx">db</span><span class="p">,</span> <span class="nx">err</span> <span class="o">:=</span> <span class="nx">sql</span><span class="p">.</span><span class="nf">Open</span><span class="p">(</span><span class="s">&#34;sqlite3&#34;</span><span class="p">,</span> <span class="s">&#34;file:/var/data/replica.db?vfs=litestream&#34;</span><span class="p">)</span>
+</span></span></code></pre></div><p>The registry is a Go API only. It is not exposed through the loadable
+extension, so Python, Node.js, Ruby, and <code>sqlite3</code> clients configure the VFS
+with URI parameters or environment variables.</p>
+<h2 id="configuration-precedence">Configuration precedence<a href="#configuration-precedence" class="anchor" aria-hidden="true">#</a> </h2>
+<p>Three sources feed a connection, listed lowest precedence first:</p>
+<ol>
+<li><strong>Environment variables</strong> (loadable extension; Go applications start from the
+<code>VFS</code> struct fields), read once when the extension registers the VFS and
+applied to every connection. <code>LITESTREAM_SYNC_INTERVAL</code> and
+<code>LITESTREAM_BUFFER_PATH</code> are read only when <code>LITESTREAM_WRITE_ENABLED=true</code>,
+and <code>LITESTREAM_HYDRATION_PATH</code> only when <code>LITESTREAM_HYDRATION_ENABLED=true</code>.</li>
+<li><strong>The registry entry</strong> for the database name, if one is set.</li>
+<li><strong>URI parameters</strong> on the connection itself.</li>
+</ol>
+<p>Merging happens field by field: a URI parameter overrides the registry entry
+for that field alone, and any field set in neither falls back to the VFS
+defaults. The merge runs on every open, so two connections to the same database
+can hold different settings.</p>
 <h2 id="pragmas--sql-functions">PRAGMAs &amp; SQL functions<a href="#pragmas--sql-functions" class="anchor" aria-hidden="true">#</a> </h2>
 <p>The VFS extension registers custom PRAGMAs and SQL functions for observability
 and time travel queries.</p>

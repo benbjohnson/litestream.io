@@ -233,12 +233,20 @@ Database Metrics These metrics track the state and operations of each replicated
         <li><a href="#litestream_replica_operation_errors_total">litestream_replica_operation_errors_total</a></li>
       </ul>
     </li>
+    <li><a href="#validation-metrics">Validation Metrics</a>
+      <ul>
+        <li><a href="#litestream_validation_checks_total">litestream_validation_checks_total</a></li>
+        <li><a href="#litestream_last_validation_success">litestream_last_validation_success</a></li>
+        <li><a href="#litestream_last_validation_success_timestamp_seconds">litestream_last_validation_success_timestamp_seconds</a></li>
+      </ul>
+    </li>
     <li><a href="#example-prometheus-queries">Example Prometheus Queries</a>
       <ul>
         <li><a href="#replication-lag">Replication Lag</a></li>
         <li><a href="#sync-error-rate">Sync Error Rate</a></li>
         <li><a href="#data-transfer-rate">Data Transfer Rate</a></li>
         <li><a href="#database-growth">Database Growth</a></li>
+        <li><a href="#time-since-last-successful-validation">Time Since Last Successful Validation</a></li>
       </ul>
     </li>
     <li><a href="#alerting-examples">Alerting Examples</a></li>
@@ -385,6 +393,59 @@ litestream_replica_operation_duration_seconds_count{replica_type=&#34;s3&#34;,op
 <p>Number of replica operation errors. The <code>code</code> label contains the error code
 returned by the storage provider.</p>
 <pre tabindex="0"><code>litestream_replica_operation_errors_total{replica_type=&#34;s3&#34;,operation=&#34;DELETE&#34;,code=&#34;AccessDenied&#34;} 1
+</code></pre><h2 id="validation-metrics">Validation Metrics<a href="#validation-metrics" class="anchor" aria-hidden="true">#</a> </h2>
+<p>These metrics expose the results of background
+<a href="https://litestream.io/reference/config/#validation">replica validation</a>, which checks LTX files
+for sort order and contiguity when <code>validation.interval</code> is configured. All
+validation metrics include a <code>db</code> label containing the absolute path to the
+database file and a <code>level</code> label containing the compaction level number (L0
+plus each configured compaction level; <code>0</code>–<code>3</code> by default). Snapshot level 9 is
+excluded from validation. Validation series are not exported until the first
+check runs, one <code>validation.interval</code> after startup.</p>
+<h3 id="litestream_validation_checks_total">litestream_validation_checks_total<a href="#litestream_validation_checks_total" class="anchor" aria-hidden="true">#</a> </h3>
+<p><strong>Type:</strong> Counter
+<strong>Labels:</strong> <code>db</code>, <code>level</code>, <code>result</code></p>
+<span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.18">
+    v0.5.18
+</span>
+
+<p>Number of replica validation checks performed, grouped by result. A <code>result</code>
+series appears the first time that outcome occurs. The <code>result</code> label is one of:</p>
+<ul>
+<li><code>success</code>: validation passed with no integrity errors</li>
+<li><code>invalid</code>: validation completed and found one or more LTX integrity errors
+(gaps, overlaps, or unsorted files)</li>
+<li><code>error</code>: validation failed to run (for example, a storage backend error while
+listing LTX files). An <code>error</code> stops the current validation run, so later
+levels and databases are not checked until the next interval; their gauges
+keep their last value.</li>
+</ul>
+<pre tabindex="0"><code>litestream_validation_checks_total{db=&#34;/var/lib/myapp.db&#34;,level=&#34;0&#34;,result=&#34;success&#34;} 12
+litestream_validation_checks_total{db=&#34;/var/lib/myapp.db&#34;,level=&#34;0&#34;,result=&#34;invalid&#34;} 1
+</code></pre><h3 id="litestream_last_validation_success">litestream_last_validation_success<a href="#litestream_last_validation_success" class="anchor" aria-hidden="true">#</a> </h3>
+<p><strong>Type:</strong> Gauge
+<strong>Labels:</strong> <code>db</code>, <code>level</code></p>
+<span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.18">
+    v0.5.18
+</span>
+
+<p>Whether the last replica validation check succeeded (<code>1</code>) or failed (<code>0</code>). A
+check fails when it reports LTX integrity errors (<code>invalid</code>) or cannot complete
+(<code>error</code>). The series appears after the first check runs, one
+<code>validation.interval</code> after startup.</p>
+<pre tabindex="0"><code>litestream_last_validation_success{db=&#34;/var/lib/myapp.db&#34;,level=&#34;0&#34;} 1
+litestream_last_validation_success{db=&#34;/var/lib/myapp.db&#34;,level=&#34;1&#34;} 1
+</code></pre><h3 id="litestream_last_validation_success_timestamp_seconds">litestream_last_validation_success_timestamp_seconds<a href="#litestream_last_validation_success_timestamp_seconds" class="anchor" aria-hidden="true">#</a> </h3>
+<p><strong>Type:</strong> Gauge
+<strong>Labels:</strong> <code>db</code>, <code>level</code></p>
+<span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.18">
+    v0.5.18
+</span>
+
+<p>Unix time (in seconds) of the last successful replica validation check. The
+series appears after the first check runs, one <code>validation.interval</code> after
+startup, and is <code>0</code> if no check has succeeded since it appeared.</p>
+<pre tabindex="0"><code>litestream_last_validation_success_timestamp_seconds{db=&#34;/var/lib/myapp.db&#34;,level=&#34;0&#34;} 1.7400000001234567e+09
 </code></pre><h2 id="example-prometheus-queries">Example Prometheus Queries<a href="#example-prometheus-queries" class="anchor" aria-hidden="true">#</a> </h2>
 <h3 id="replication-lag">Replication Lag<a href="#replication-lag" class="anchor" aria-hidden="true">#</a> </h3>
 <p>Calculate the average sync duration over the last 5 minutes:</p>
@@ -398,6 +459,10 @@ returned by the storage provider.</p>
 </span></span></span></code></pre></div><h3 id="database-growth">Database Growth<a href="#database-growth" class="anchor" aria-hidden="true">#</a> </h3>
 <p>Track database size growth:</p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-promql" data-lang="promql"><span class="line"><span class="cl"><span class="nv">litestream_db_size</span><span class="w">
+</span></span></span></code></pre></div><h3 id="time-since-last-successful-validation">Time Since Last Successful Validation<a href="#time-since-last-successful-validation" class="anchor" aria-hidden="true">#</a> </h3>
+<p>Track seconds elapsed since the last successful validation check for each
+database and compaction level (after at least one check has succeeded):</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-promql" data-lang="promql"><span class="line"><span class="cl"><span class="kr">time</span><span class="o">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="o">(</span><span class="nv">litestream_last_validation_success_timestamp_seconds</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="o">)</span><span class="w">
 </span></span></span></code></pre></div><h2 id="alerting-examples">Alerting Examples<a href="#alerting-examples" class="anchor" aria-hidden="true">#</a> </h2>
 <p>Example Prometheus alerting rules:</p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-yaml" data-lang="yaml"><span class="line"><span class="cl"><span class="nt">groups</span><span class="p">:</span><span class="w">
@@ -420,6 +485,35 @@ returned by the storage provider.</p>
 </span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">annotations</span><span class="p">:</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">summary</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;Litestream replication appears stopped&#34;</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;No sync operations for database {{ $labels.db }}&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span>- <span class="nt">alert</span><span class="p">:</span><span class="w"> </span><span class="l">LitestreamValidationFailed</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">expr</span><span class="p">:</span><span class="w"> </span><span class="l">litestream_last_validation_success == 0</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">for</span><span class="p">:</span><span class="w"> </span><span class="l">5m</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">labels</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">severity</span><span class="p">:</span><span class="w"> </span><span class="l">critical</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">annotations</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">summary</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;Litestream replica validation failed&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;Replica validation failed for database {{ $labels.db }} at level {{ $labels.level }}&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span>- <span class="nt">alert</span><span class="p">:</span><span class="w"> </span><span class="l">LitestreamValidationStale</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="c"># Adjust 7200s to 2x your validation.interval (for example, 1h).</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">expr</span><span class="p">:</span><span class="w"> </span><span class="l">time() - litestream_last_validation_success_timestamp_seconds &gt; 7200</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">for</span><span class="p">:</span><span class="w"> </span><span class="l">5m</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">labels</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">severity</span><span class="p">:</span><span class="w"> </span><span class="l">warning</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">annotations</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">summary</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;Litestream replica validation is stale&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;No successful validation for database {{ $labels.db }} at level {{ $labels.level }} within 2x the validation interval&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span>- <span class="nt">alert</span><span class="p">:</span><span class="w"> </span><span class="l">LitestreamValidationMissing</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">expr</span><span class="p">:</span><span class="w"> </span><span class="l">absent(litestream_last_validation_success)</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="c"># Set higher than validation.interval so startup does not trigger it.</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">for</span><span class="p">:</span><span class="w"> </span><span class="l">70m</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">labels</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">severity</span><span class="p">:</span><span class="w"> </span><span class="l">warning</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">annotations</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">summary</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;Litestream replica validation metrics absent&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;No replica validation checks have reported yet&#34;</span><span class="w">
 </span></span></span></code></pre></div><h2 id="grafana-dashboard">Grafana Dashboard<a href="#grafana-dashboard" class="anchor" aria-hidden="true">#</a> </h2>
 <p>A basic Grafana dashboard can visualize these metrics. Key panels to include:</p>
 <ul>

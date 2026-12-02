@@ -214,6 +214,7 @@ Usage litestream reset [arguments] DB_PATH Arguments -dry-run Print the local LT
       <ul>
         <li><a href="#reset-with-a-database-path">Reset with a database path</a></li>
         <li><a href="#reset-with-a-custom-config-file">Reset with a custom config file</a></li>
+        <li><a href="#reset-with-config-from-standard-input">Reset with config from standard input</a></li>
         <li><a href="#dry-run-1">Dry run</a></li>
         <li><a href="#full-recovery-workflow">Full recovery workflow</a></li>
       </ul>
@@ -244,7 +245,7 @@ or otherwise alter your SQLite database file.</p>
     Print the local LTX files that would be removed without deleting anything.
 
 -config PATH
-    Specifies the configuration file.
+    Specifies the configuration file. Use &#34;-&#34; to read from standard input.
     Defaults to /etc/litestream.yml
 
 -no-expand-env
@@ -297,6 +298,13 @@ is needed:</p>
 </code></pre><h3 id="reset-with-a-custom-config-file">Reset with a custom config file<a href="#reset-with-a-custom-config-file" class="anchor" aria-hidden="true">#</a> </h3>
 <p>Specify a non-default configuration file:</p>
 <pre tabindex="0"><code>$ litestream reset -config /etc/myapp/litestream.yml /var/lib/db
+</code></pre><h3 id="reset-with-config-from-standard-input">Reset with config from standard input<a href="#reset-with-config-from-standard-input" class="anchor" aria-hidden="true">#</a> </h3>
+<p><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.19">
+    v0.5.19
+</span>
+ Pipe YAML configuration from standard input using
+<code>-config -</code>:</p>
+<pre tabindex="0"><code>$ cat /etc/litestream.yml | litestream reset -config - /var/lib/db
 </code></pre><h3 id="dry-run-1">Dry run<a href="#dry-run-1" class="anchor" aria-hidden="true">#</a> </h3>
 <p>Preview which files would be removed without deleting anything:</p>
 <pre tabindex="0"><code>$ litestream reset -dry-run /var/lib/db

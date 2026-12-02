@@ -216,6 +216,7 @@ The status command reads directly from the local database and LTX files. It does
       <ul>
         <li><a href="#show-status-for-all-databases">Show status for all databases</a></li>
         <li><a href="#show-status-for-a-single-database">Show status for a single database</a></li>
+        <li><a href="#read-config-from-standard-input">Read config from standard input</a></li>
         <li><a href="#json-output-1">JSON output</a></li>
       </ul>
     </li>
@@ -244,7 +245,7 @@ remote storage.</p>
 Otherwise, all databases in the configuration file are displayed.</p>
 <h2 id="arguments">Arguments<a href="#arguments" class="anchor" aria-hidden="true">#</a> </h2>
 <pre tabindex="0"><code>-config PATH
-    Specifies the configuration file.
+    Specifies the configuration file. Use &#34;-&#34; to read from standard input.
     Defaults to /etc/litestream.yml
 
 -json
@@ -359,6 +360,13 @@ database           status       local txid        wal size
 <pre tabindex="0"><code>$ litestream status /var/lib/app.db
 database         status  local txid        wal size
 /var/lib/app.db  ok      0000000000000004  32 kB
+</code></pre><h3 id="read-config-from-standard-input">Read config from standard input<a href="#read-config-from-standard-input" class="anchor" aria-hidden="true">#</a> </h3>
+<p><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.19">
+    v0.5.19
+</span>
+ Pipe YAML configuration from standard input using
+<code>-config -</code>:</p>
+<pre tabindex="0"><code>$ cat /path/to/litestream.yml | litestream status -config -
 </code></pre><h3 id="json-output-1">JSON output<a href="#json-output-1" class="anchor" aria-hidden="true">#</a> </h3>
 <p>Use <code>-json</code> for machine-readable output suitable for scripting:</p>
 <pre tabindex="0"><code>$ litestream status -json

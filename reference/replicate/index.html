@@ -243,7 +243,14 @@ by specifying its path and its replica in the command line arguments.</p>
 <p>This command format will read all options from the configuration file. This
 is the recommended approach for production systems.</p>
 <pre tabindex="0"><code>litestream replicate [arguments]
-</code></pre><h3 id="replicate-a-single-file-command-line-mode">Replicate a single file (Command-line mode)<a href="#replicate-a-single-file-command-line-mode" class="anchor" aria-hidden="true">#</a> </h3>
+</code></pre><p><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.19">
+    v0.5.19
+</span>
+ Pass <code>-config -</code> to read YAML configuration from
+standard input instead of a file on disk. See
+<a href="https://litestream.io/reference/config/#reading-from-standard-input">Reading from standard input</a>
+for examples.</p>
+<h3 id="replicate-a-single-file-command-line-mode">Replicate a single file (Command-line mode)<a href="#replicate-a-single-file-command-line-mode" class="anchor" aria-hidden="true">#</a> </h3>
 <p>This command format sets up replication for a single database file <code>DB_PATH</code>
 to a single replica URL without a configuration file. <span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.0">
     v0.5.0
@@ -383,7 +390,7 @@ use a <a href="https://litestream.io/reference/config/">configuration file</a> i
   <div class="w-100">**Flag Position**: All flags (such as `-exec`, `-config`) must appear *before* the positional arguments (`DB_PATH` and `REPLICA_URL`). Placing flags after the positional arguments will result in an error.</div>
 </div>
 <pre tabindex="0"><code>-config PATH
-    Specifies the configuration file.
+    Specifies the configuration file. Use &#34;-&#34; to read from standard input.
     Defaults to /etc/litestream.yml
 
 -exec CMD

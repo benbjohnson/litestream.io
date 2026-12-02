@@ -13,7 +13,7 @@
       <link>https://litestream.io/reference/config/</link>
       <pubDate>Mon, 01 Feb 2021 00:00:00 +0000</pubDate>
       <guid>https://litestream.io/reference/config/</guid>
-      <description>The YAML configuration file provides a way to list databases and replicas that Litestream should manage. In addition, there are global variables that can be applied to all replicas.&#xA;The default path for the configuration file is /etc/litestream.yml.&#xA;Variable expansion By default, Litestream will perform environment variable expansion within the config file before reading it. Any references to $VAR or ${VAR} formatted variables will be replaced with their environment variable values.</description>
+      <description>The YAML configuration file provides a way to list databases and replicas that Litestream should manage. In addition, there are global variables that can be applied to all replicas.&#xA;The default path for the configuration file is /etc/litestream.yml.&#xA;Reading from standard input v0.5.19 Pass -config - (or set LITESTREAM_CONFIG=-) to read YAML configuration from standard input instead of a file on disk. This is useful in containers, CI/CD pipelines, and scripts where configuration is generated dynamically without writing a temporary file.</description>
     </item>
     <item>
       <title>VFS Extension</title>
@@ -34,7 +34,7 @@
       <link>https://litestream.io/reference/databases/</link>
       <pubDate>Mon, 01 Feb 2021 00:00:00 +0000</pubDate>
       <guid>https://litestream.io/reference/databases/</guid>
-      <description>The databases command lists all databases in the configuration file along with their associated replica.&#xA;Usage litestream databases [arguments] Arguments -config PATH Specifies the configuration file. Defaults to /etc/litestream.yml -json Output raw JSON instead of human-readable text. -no-expand-env Disables environment variable expansion in configuration file. Output By default, the databases command prints an aligned, human-readable table with one row per database:&#xA;Column Description path Path to the SQLite database replica Type of the configured replica JSON output v0.</description>
+      <description>The databases command lists all databases in the configuration file along with their associated replica.&#xA;Usage litestream databases [arguments] Arguments -config PATH Specifies the configuration file. Use &amp;#34;-&amp;#34; to read from standard input. Defaults to /etc/litestream.yml -json Output raw JSON instead of human-readable text. -no-expand-env Disables environment variable expansion in configuration file. Output By default, the databases command prints an aligned, human-readable table with one row per database:&#xA;Column Description path Path to the SQLite database replica Type of the configured replica JSON output v0.</description>
     </item>
     <item>
       <title>MCP Server</title>
