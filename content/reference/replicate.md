@@ -28,6 +28,11 @@ is the recommended approach for production systems.
 litestream replicate [arguments]
 ```
 
+{{< since version="0.5.19" >}} Pass `-config -` to read YAML configuration from
+standard input instead of a file on disk. See
+[Reading from standard input]({{< ref "config#reading-from-standard-input" >}})
+for examples.
+
 
 ### Replicate a single file (Command-line mode)
 
@@ -157,7 +162,7 @@ use a [configuration file]({{< ref "config" >}}) instead.
 
 ```
 -config PATH
-    Specifies the configuration file.
+    Specifies the configuration file. Use "-" to read from standard input.
     Defaults to /etc/litestream.yml
 
 -exec CMD
