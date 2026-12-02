@@ -31,8 +31,8 @@ subcommands that accept `-config`: [`replicate`]({{< ref "replicate" >}}),
 # Pipe an existing or generated configuration into Litestream
 cat /path/to/litestream.yml | litestream databases -config -
 
-# Pass inline YAML with a heredoc
-litestream replicate -config - <<EOF
+# Pass inline YAML with a quoted heredoc
+litestream replicate -config - <<'EOF'
 dbs:
   - path: /var/lib/mydb.db
     replica:
@@ -41,7 +41,16 @@ EOF
 ```
 
 Environment variable expansion still runs by default when reading from standard
-input. Pass `-no-expand-env` to disable it.
+input. Pass `-no-expand-env` to disable it. Quote the heredoc delimiter
+(`<<'EOF'`) so the shell passes `$VAR` and `$PID` references through to
+Litestream; with an unquoted delimiter, the shell expands them first and
+`-no-expand-env` has no effect.
+
+Litestream reads standard input until EOF, and an empty input parses as an
+empty configuration without an error—in shell pipelines, enable
+`set -o pipefail` so config-generation failures are not silently ignored. When
+using the [MCP server]({{< ref "mcp" >}}), MCP tools shell out to the
+`litestream` CLI and cannot reuse a configuration passed over standard input.
 
 ### Variable expansion
 

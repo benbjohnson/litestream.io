@@ -33,7 +33,6 @@ standard input instead of a file on disk. See
 [Reading from standard input]({{< ref "config#reading-from-standard-input" >}})
 for examples.
 
-
 ### Replicate a single file (Command-line mode)
 
 This command format sets up replication for a single database file `DB_PATH`
