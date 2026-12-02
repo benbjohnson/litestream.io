@@ -353,19 +353,24 @@ in the working directory; the failure surfaces later as a missing-table error.</
 </span></span><span class="line"><span class="cl"><span class="c1"># Open a replica database</span>
 </span></span><span class="line"><span class="cl"><span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&#34;ATTACH DATABASE &#39;file:replica.db?vfs=litestream&#39; AS replica&#34;</span><span class="p">)</span>
 </span></span></code></pre></div><h3 id="configuration">Configuration<a href="#configuration" class="anchor" aria-hidden="true">#</a> </h3>
-<p>Configure the replica location using environment variables as described in the
-<a href="#configuration-environment-variables">Configuration</a> section below. The
-<code>LITESTREAM_REPLICA_URL</code> environment variable is required and must be set in the
-process environment <strong>before your application starts</strong> — the extension fails to
-initialize without it. Setting it from inside the process (e.g. <code>os.environ</code>,
-<code>process.env</code>, or <code>ENV</code>) is not reliably visible to the extension&rsquo;s embedded
-runtime, so export it in the shell or set it in your process manager instead.</p>
+<p>Configure the replica location with
+<a href="#configuration-environment-variables">environment variables</a> below or, from
+v0.5.17, per database with <a href="#configuration-uri-parameters">URI parameters</a>.</p>
+<p>The environment is process-wide, and the extension reads it once when it
+registers the VFS. Set <code>LITESTREAM_REPLICA_URL</code> in the shell or in your process
+manager <strong>before your application starts</strong>; setting it from inside the process
+(e.g. <code>os.environ</code>, <code>process.env</code>, or <code>ENV</code>) is not reliably visible to the
+extension&rsquo;s embedded runtime.</p>
 <p><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.17">
     v0.5.17
 </span>
- The replica location and the runtime settings can
-also be supplied as <a href="#configuration-uri-parameters">URI parameters</a> on the
-database URI, which avoids the environment entirely.</p>
+ Registration no longer requires
+<code>LITESTREAM_REPLICA_URL</code>. Per-database replica locations and runtime settings
+can be supplied as <a href="#configuration-uri-parameters">URI parameters</a>
+(<code>file:replica.db?vfs=litestream&amp;replica_url=...</code>), which are read per
+connection and avoid the process-wide environment entirely.</p>
+<p>Opening a database with no replica location from either source fails with a
+generic SQLite error that does not name the cause.</p>
 <h2 id="build-requirements">Build requirements<a href="#build-requirements" class="anchor" aria-hidden="true">#</a> </h2>
 <ul>
 <li>Go 1.26+ with a working CGO toolchain (gcc/clang).</li>
@@ -387,8 +392,8 @@ database URI, which avoids the environment entirely.</p>
 with <code>-tags vfs</code> and registering the VFS via <code>sqlite3vfs.RegisterVFS</code>.</li>
 </ul>
 <h2 id="supported-storage-backends">Supported storage backends<a href="#supported-storage-backends" class="anchor" aria-hidden="true">#</a> </h2>
-<p>The loadable extension supports all Litestream replica backends via the
-<code>LITESTREAM_REPLICA_URL</code> environment variable:</p>
+<p>The loadable extension supports all Litestream replica backends. The scheme of
+the replica URL selects the backend:</p>
 <ul>
 <li><strong>S3</strong> — AWS S3 and S3-compatible storage (MinIO, R2, Tigris, etc.)</li>
 <li><strong>GCS</strong> — Google Cloud Storage</li>
@@ -418,7 +423,14 @@ cleaned up automatically.</li>
 <h2 id="configuration-environment-variables">Configuration (environment variables)<a href="#configuration-environment-variables" class="anchor" aria-hidden="true">#</a> </h2>
 <h3 id="replica-url">Replica URL<a href="#replica-url" class="anchor" aria-hidden="true">#</a> </h3>
 <p>Set <code>LITESTREAM_REPLICA_URL</code> to specify the replica location using a URL format.
-This variable is <strong>required</strong>—the loadable extension fails to initialize without it.</p>
+Prior to v0.5.17 this variable is required—the loadable extension fails to
+initialize without it. <span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.17">
+    v0.5.17
+</span>
+ Registration succeeds
+without it, and the replica location can come from the <code>replica_url</code> URI
+parameter instead. Go applications linking the VFS directly can also supply the replica URL
+through the config registry (<code>litestream.SetVFSConfig</code>).</p>
 <table>
 <thead>
 <tr>
