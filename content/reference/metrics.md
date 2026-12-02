@@ -272,6 +272,75 @@ litestream_replica_operation_errors_total{replica_type="s3",operation="DELETE",c
 ```
 
 
+## Validation Metrics
+
+These metrics expose the results of background
+[replica validation]({{< ref "config#validation" >}}), which checks LTX files
+for sort order and contiguity when `validation.interval` is configured. All
+validation metrics include a `db` label containing the absolute path to the
+database file and a `level` label containing the compaction level number (L0
+plus each configured compaction level; `0`–`3` by default). Snapshot level 9 is
+excluded from validation. Validation series are not exported until the first
+check runs, one `validation.interval` after startup.
+
+### litestream_validation_checks_total
+
+**Type:** Counter
+**Labels:** `db`, `level`, `result`
+
+{{< since version="0.5.18" >}}
+
+Number of replica validation checks performed, grouped by result. A `result`
+series appears the first time that outcome occurs. The `result` label is one of:
+
+- `success`: validation passed with no integrity errors
+- `invalid`: validation completed and found one or more LTX integrity errors
+  (gaps, overlaps, or unsorted files)
+- `error`: validation failed to run (for example, a storage backend error while
+  listing LTX files). An `error` stops the current validation run, so later
+  levels and databases are not checked until the next interval; their gauges
+  keep their last value.
+
+```
+litestream_validation_checks_total{db="/var/lib/myapp.db",level="0",result="success"} 12
+litestream_validation_checks_total{db="/var/lib/myapp.db",level="0",result="invalid"} 1
+```
+
+
+### litestream_last_validation_success
+
+**Type:** Gauge
+**Labels:** `db`, `level`
+
+{{< since version="0.5.18" >}}
+
+Whether the last replica validation check succeeded (`1`) or failed (`0`). A
+check fails when it reports LTX integrity errors (`invalid`) or cannot complete
+(`error`). The series appears after the first check runs, one
+`validation.interval` after startup.
+
+```
+litestream_last_validation_success{db="/var/lib/myapp.db",level="0"} 1
+litestream_last_validation_success{db="/var/lib/myapp.db",level="1"} 1
+```
+
+
+### litestream_last_validation_success_timestamp_seconds
+
+**Type:** Gauge
+**Labels:** `db`, `level`
+
+{{< since version="0.5.18" >}}
+
+Unix time (in seconds) of the last successful replica validation check. The
+series appears after the first check runs, one `validation.interval` after
+startup, and is `0` if no check has succeeded since it appeared.
+
+```
+litestream_last_validation_success_timestamp_seconds{db="/var/lib/myapp.db",level="0"} 1.7400000001234567e+09
+```
+
+
 ## Example Prometheus Queries
 
 ### Replication Lag
@@ -306,6 +375,15 @@ Track database size growth:
 litestream_db_size
 ```
 
+### Time Since Last Successful Validation
+
+Track seconds elapsed since the last successful validation check for each
+database and compaction level (after at least one check has succeeded):
+
+```promql
+time() - (litestream_last_validation_success_timestamp_seconds > 0)
+```
+
 
 ## Alerting Examples
 
@@ -332,6 +410,35 @@ groups:
         annotations:
           summary: "Litestream replication appears stopped"
           description: "No sync operations for database {{ $labels.db }}"
+
+      - alert: LitestreamValidationFailed
+        expr: litestream_last_validation_success == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Litestream replica validation failed"
+          description: "Replica validation failed for database {{ $labels.db }} at level {{ $labels.level }}"
+
+      - alert: LitestreamValidationStale
+        # Adjust 7200s to 2x your validation.interval (for example, 1h).
+        expr: time() - litestream_last_validation_success_timestamp_seconds > 7200
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Litestream replica validation is stale"
+          description: "No successful validation for database {{ $labels.db }} at level {{ $labels.level }} within 2x the validation interval"
+
+      - alert: LitestreamValidationMissing
+        expr: absent(litestream_last_validation_success)
+        # Set higher than validation.interval so startup does not trigger it.
+        for: 70m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Litestream replica validation metrics absent"
+          description: "No replica validation checks have reported yet"
 ```
 
 
