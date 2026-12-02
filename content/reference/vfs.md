@@ -149,8 +149,9 @@ db.execute("ATTACH DATABASE 'file:replica.db?vfs=litestream' AS replica")
 
 ### Configuration
 
-Configure the replica location using environment variables as described in the
-[Configuration](#configuration-environment-variables) section below.
+Configure the replica location with
+[environment variables](#configuration-environment-variables) below or, from
+v0.5.17, per database with URI parameters.
 
 The environment is process-wide, and the extension reads it once when it
 registers the VFS. Set `LITESTREAM_REPLICA_URL` in the shell or in your process
@@ -239,7 +240,7 @@ Set `LITESTREAM_REPLICA_URL` to specify the replica location using a URL format.
 Prior to v0.5.17 this variable is required—the loadable extension fails to
 initialize without it. {{< since version="0.5.17" >}} Registration succeeds
 without it, and the replica location can come from the `replica_url` URI
-parameter instead. Go applications linking the VFS directly can also set it
+parameter instead. Go applications linking the VFS directly can also supply the replica URL
 through the config registry (`litestream.SetVFSConfig`).
 
 | Scheme | Backend | Example |
