@@ -1,18 +1,17 @@
 <!doctype html>
-<html lang="{{ .Site.LanguageCode | default "en" }}">
+<html lang="{{ .Site.Language.LanguageCode | default "en" }}">
   {{ partial "head/head.html" . }}
+  {{ $class := "" -}}
   {{ if eq .Kind "home" -}}
-    {{ .Scratch.Set "class" "home" -}}
+    {{ $class = "home" -}}
   {{ else if eq .Kind "404" -}}
-    {{ .Scratch.Set "class" "error404" -}}
+    {{ $class = "error404" -}}
   {{ else if eq .Kind "page" -}}
-    {{ .Scratch.Set "class" .Type -}}
-    {{ .Scratch.Add "class" " single" -}}
+    {{ $class = printf "%s single" .Type -}}
   {{ else -}}
-    {{ .Scratch.Set "class" .Type -}}
-    {{ .Scratch.Add "class" " list" -}}
+    {{ $class = printf "%s list" .Type -}}
   {{ end -}}
-  <body class="{{ .Scratch.Get "class" }}">
+  <body class="{{ $class }}">
     {{ partial "header/header.html" . }}
     {{ partial "header/version-banner.html" . }}
     <div class="wrap container" role="document">

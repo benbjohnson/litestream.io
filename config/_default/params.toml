@@ -37,8 +37,8 @@ lqipWidth = "20x"
 
 # Alert
 alert = false
-alertText = "Like Litestream? <a class=\"alert-link\" href=\"https://github.com/benbjohnson/litestream/stargazers\">Star on GitHub</a>. Thanks!</a>"
+alertText = "Like Litestream? <a class=\"alert-link\" href=\"https://github.com/benbjohnson/litestream/stargazers\">Star on GitHub</a>. Thanks!"
 
 # Edit Page
-docsRepo = "https://github.com/benbjohnson/litestreamio"
+docsRepo = "https://github.com/benbjohnson/litestream.io"
 editPage = true
