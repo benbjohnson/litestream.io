@@ -56,7 +56,7 @@ export LITESTREAM_REPLICA_URL=s3://mybucket/db
 import sqlite3
 import litestream_vfs
 
-conn = sqlite3.connect(":memory:")
+conn = sqlite3.connect(":memory:", uri=True)
 litestream_vfs.load(conn)
 
 # Open a replica database
@@ -299,11 +299,10 @@ for details.
 URI when a connection opens, so each connection can point at a different replica
 or use different tuning without touching the process environment.
 
-`setenv()` is not thread-safe on Linux, so an application that only learns its
-replica location after startup had no safe way to set `LITESTREAM_REPLICA_URL`
-from inside the process. That is the reason the feature exists. URI
-parameters and the [config registry](#configuration-go-registry) remove that
-constraint.
+`setenv()` is not thread-safe on Linux, so an application that learns its
+replica location after startup cannot safely set `LITESTREAM_REPLICA_URL` from
+inside the process. URI parameters and the
+[config registry](#configuration-go-registry) avoid the environment entirely.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
@@ -317,14 +316,14 @@ constraint.
 | `cache_size` | integer | `10485760` | Page cache size in bytes |
 
 No parameter is required on its own, but a connection needs a replica URL from
-one source or another. If neither `replica_url` nor `LITESTREAM_REPLICA_URL`
-provides one, the open fails.
+one source or another. If no replica URL comes from the URI, the registry, or
+`LITESTREAM_REPLICA_URL`, the open fails.
 
-Durations use Go syntax (`250ms`, `5s`, `2m`). Booleans accept `true` or `1`;
-any other value is treated as false. `cache_size` is a plain byte count with no
-unit suffix. An unparseable duration or cache size also fails the open.
-Parameters the VFS does not recognize are ignored, so driver options such as
-`_busy_timeout` can share the same URI.
+Durations use Go syntax (`250ms`, `5s`, `2m`). Booleans accept `true` (any
+case) or `1`; any other value is treated as false. `cache_size` is a plain byte
+count with no unit suffix. An unparseable duration or cache size also fails the
+open. Parameters the VFS does not recognize are ignored, so driver options such
+as `_busy_timeout` can share the same URI.
 
 SQLite does not carry the VFS's error text back to the client, so a bad
 parameter surfaces as a generic failure such as `SQL logic error` rather than
@@ -335,20 +334,23 @@ Setting `replica_url` creates a replica client dedicated to that connection,
 which is closed when the connection closes.
 
 If the replica URL carries its own query parameters, percent-encode it so its
-`?` and `&` are not read as part of the outer URI:
+`&` separators are not read as parameters of the outer URI:
 
 ```
 file:replica.db?vfs=litestream&replica_url=s3%3A%2F%2Fmybucket%2Fdb%3Fendpoint%3Dminio.example.com
 ```
 
 URI parameters only reach the VFS when the SQLite client enables URI filename
-handling (`SQLITE_OPEN_URI`). The `sqlite3` CLI, Python's `sqlite3` module, and
-the Ruby `sqlite3` gem all enable it. `better-sqlite3` does not, and there is no
-option to turn it on, so it treats the whole string as a literal filename and
-attaches an empty database instead of the replica. Use the `sqlite3` package
-with the `OPEN_URI` flag on Node.js.
+handling (`SQLITE_OPEN_URI`). The `sqlite3` CLI and the Ruby `sqlite3` gem (with
+its vendored SQLite) enable it by default; Python's `sqlite3` module requires
+`uri=True` on `sqlite3.connect()`. `better-sqlite3` does not enable URI
+filenames by default; its only switch is the undocumented `SQLITE_USE_URI=1`
+environment variable, read when the module loads. Without it, `better-sqlite3`
+treats the whole string as a literal filename and attaches an empty database
+instead of the replica. Use the `sqlite3` package with the `OPEN_URI` flag on
+Node.js.
 
-### sqlite3 CLI
+### sqlite3 CLI example
 
 ```sh
 sqlite3
@@ -356,13 +358,13 @@ sqlite> .load ./dist/litestream-vfs sqlite3_litestreamvfs_init
 sqlite> .open 'file:replica.db?vfs=litestream&replica_url=s3://mybucket/db&poll_interval=5s'
 ```
 
-### Python
+### Python example
 
 ```python
 import sqlite3
 import litestream_vfs
 
-conn = sqlite3.connect(":memory:")
+conn = sqlite3.connect(":memory:", uri=True)
 litestream_vfs.load(conn)
 
 conn.execute(
@@ -371,7 +373,7 @@ conn.execute(
 )
 ```
 
-### Node.js
+### Node.js example
 
 ```javascript
 const sqlite3 = require('sqlite3');
@@ -379,17 +381,22 @@ const { getLoadablePath } = require('litestream-vfs');
 
 const flags = sqlite3.OPEN_READWRITE | sqlite3.OPEN_CREATE | sqlite3.OPEN_URI;
 
-const db = new sqlite3.Database(':memory:', flags, () => {
-  db.loadExtension(getLoadablePath(), () => {
+const db = new sqlite3.Database(':memory:', flags, (err) => {
+  if (err) throw err;
+  db.loadExtension(getLoadablePath(), (err) => {
+    if (err) throw err;
     db.exec(
       "ATTACH DATABASE 'file:replica.db?vfs=litestream" +
-      "&replica_url=s3://mybucket/db&poll_interval=5s' AS replica"
+      "&replica_url=s3://mybucket/db&poll_interval=5s' AS replica",
+      (err) => {
+        if (err) throw err;
+      }
     );
   });
 });
 ```
 
-### Ruby
+### Ruby example
 
 ```ruby
 require 'sqlite3'
@@ -409,9 +416,10 @@ db.execute("ATTACH DATABASE 'file:replica.db?vfs=litestream" \
 register configuration by database name instead of encoding it in the URI:
 
 ```go
-litestream.SetVFSConfig(dbName string, cfg *litestream.VFSConfig)
-litestream.GetVFSConfig(dbName string) *litestream.VFSConfig
-litestream.DeleteVFSConfig(dbName string)
+// Package litestream (requires -tags vfs)
+func SetVFSConfig(dbName string, cfg *VFSConfig)
+func GetVFSConfig(dbName string) *VFSConfig
+func DeleteVFSConfig(dbName string)
 ```
 
 The registry is mutex-guarded and can be written at any point in the process
@@ -441,7 +449,9 @@ type VFSConfig struct {
 }
 ```
 
-Example:
+Example (register the VFS as shown in
+[Using the VFS from Go](/guides/vfs/#using-the-vfs-from-go) and build with
+`-tags vfs`):
 
 ```go
 pollInterval := 5 * time.Second
@@ -463,15 +473,18 @@ with URI parameters or environment variables.
 
 Three sources feed a connection, listed lowest precedence first:
 
-1. **Environment variables**, read once when the extension registers the VFS
-   and applied to every connection.
+1. **Environment variables** (loadable extension; Go applications start from the
+   `VFS` struct fields), read once when the extension registers the VFS and
+   applied to every connection. `LITESTREAM_SYNC_INTERVAL` and
+   `LITESTREAM_BUFFER_PATH` are read only when `LITESTREAM_WRITE_ENABLED=true`,
+   and `LITESTREAM_HYDRATION_PATH` only when `LITESTREAM_HYDRATION_ENABLED=true`.
 2. **The registry entry** for the database name, if one is set.
 3. **URI parameters** on the connection itself.
 
 Merging happens field by field: a URI parameter overrides the registry entry
-for that field alone, and any field set in neither falls back to the
-environment-derived VFS defaults. The merge runs on every open, so two
-connections to the same database can hold different settings.
+for that field alone, and any field set in neither falls back to the VFS
+defaults. The merge runs on every open, so two connections to the same database
+can hold different settings.
 
 
 ## PRAGMAs & SQL functions
