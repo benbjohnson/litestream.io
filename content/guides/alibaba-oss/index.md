@@ -94,10 +94,12 @@ You can also use the `OSS_ACCESS_KEY_ID` and `OSS_ACCESS_KEY_SECRET` environment
 variables instead of specifying the credentials in your configuration file.
 
 {{< since version="0.5.19" >}} Bare bucket URLs without a path (for example,
-`oss://BUCKET.oss-REGION.aliyuncs.com`) write clean root keys (`0000/...`) for
-new or empty buckets while automatically detecting and preserving legacy `./` or
-`/` root layouts in existing buckets with a warning. If a RAM policy restricts
-access to `./*`, set `path: "."` explicitly.
+`oss://BUCKET.oss-REGION.aliyuncs.com`) write clean root keys (`0000/...`) when
+no legacy root LTX files exist, while preserving legacy `./` or `/` layouts
+with a warning. See the
+[Alibaba Cloud OSS `path` configuration reference](/reference/config/#alibaba-cloud-oss-replica)
+for details, including mixed-layout errors and setting `path: "."` for `./*`
+RAM policies.
 
 
 ## Advanced Options

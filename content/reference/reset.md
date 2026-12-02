@@ -42,9 +42,10 @@ litestream reset [arguments] DB_PATH
 {{< since version="0.5.19" >}} Configuration path resolution matches other
 Litestream commands: `-config` takes precedence, followed by the
 `LITESTREAM_CONFIG` environment variable, and then the default
-`/etc/litestream.yml`. A missing configuration file is tolerated only when
-falling back to the implicit default `/etc/litestream.yml`; if `-config` or
-`LITESTREAM_CONFIG` points to a nonexistent file, `reset` returns an error.
+`/etc/litestream.yml`. Unlike most commands, `reset` tolerates a missing
+configuration file when falling back to the implicit default
+`/etc/litestream.yml`; if `-config` or `LITESTREAM_CONFIG` points to a
+nonexistent file, `reset` returns an error.
 
 
 ## Dry Run

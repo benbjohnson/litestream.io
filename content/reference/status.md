@@ -29,7 +29,8 @@ Otherwise, all databases in the configuration file are displayed.
 
 {{< since version="0.5.19" >}} Databases configured via `dir:`
 ([directory replication](/guides/directory)) are expanded so each discovered
-SQLite database is included in the output and can be filtered by its path.
+SQLite database is included in the output and can be filtered by its absolute
+path.
 
 
 ## Arguments

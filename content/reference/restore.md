@@ -157,9 +157,9 @@ requested timestamp, so a file created at exactly that instant is skipped.
 contiguity up to the restore target, matching latest restores. If a missing-TXID
 gap exists in the replica at or before the requested timestamp, `restore` fails
 with a `non-contiguous ltx files` error instead of silently stopping at an
-earlier transaction. Compacted higher-level files excluded solely because they
-were created at or after the target timestamp still bridge retained lower-level
-files so valid compacted histories continue to restore normally.
+earlier transaction. Compacted files created at or after the target timestamp
+can still fill a gap in lower-level files, so normally compacted replicas
+restore as before.
 
 
 ## Conditional Restore Behavior
@@ -278,21 +278,23 @@ $ litestream restore -dry-run -json -o /tmp/my.db s3://mybkt/my.db
 overwrite an existing non-empty database file. This is a safety guard to prevent
 accidentally destroying a running database.
 
-If the output path already exists and is not empty, or if SQLite sidecar files
-(`-wal`, `-shm`, or `-journal`) exist at the output path, the restore will fail
-with an error:
+If the output database already exists and is not empty, the restore fails with
+an error:
 
 ```
 cannot restore, output path already exists and is not empty: /path/to/db. Use -force to overwrite
 ```
 
-{{< since version="0.5.19" >}} This check also applies to orphaned SQLite
-sidecar files (`-wal`, `-shm`, `-journal`) even when the main output database
-file does not exist:
+If any SQLite sidecar file (`-wal`, `-shm`, or `-journal`) exists at the output
+path, the restore fails with a sidecar error:
 
 ```
 cannot restore, SQLite sidecar path already exists: /path/to/db-wal. Use -force to overwrite
 ```
+
+{{< since version="0.5.19" >}} The sidecar check also runs when the main output
+database file does not exist, preventing orphaned `-wal`, `-shm`, or `-journal`
+files from being left behind next to a newly restored database.
 
 Use the `-force` flag to explicitly remove any existing output database and
 SQLite sidecar files before restoring:

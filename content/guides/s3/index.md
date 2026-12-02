@@ -167,10 +167,11 @@ temporary keys with `${...}`) and provide `AWS_ACCESS_KEY_ID`,
 rely on an IAM role).
 
 {{< since version="0.5.19" >}} Bare bucket URLs without a path (for example,
-`s3://BUCKETNAME`) write clean root keys (`0000/...`) for new or empty buckets
-while automatically detecting and preserving legacy `./` or `/` root layouts in
-existing buckets with a warning. If an IAM policy restricts access to `./*`, set
-`path: "."` explicitly.
+`s3://BUCKETNAME`) write clean root keys (`0000/...`) when no legacy root LTX
+files exist, while preserving legacy `./` or `/` layouts with a warning. See
+the [S3 `path` configuration reference](/reference/config/#s3-replica) for
+details, including mixed-layout errors and setting `path: "."` for `./*` IAM
+policies.
 
 
 ## Using S3 Access Points

@@ -810,10 +810,12 @@ Look for these key messages:
 - `sync error`: Replication issues
 - `checkpoint completed`: Successful WAL checkpoint
 
-{{< since version="0.5.19" >}} When filtering structured logs, LTX compaction
-and storage levels are logged under the `ltx_level` attribute (and the
-configured log level at startup under `log_level`), keeping `level` reserved for
-`slog` log severity (`DEBUG`, `INFO`, `WARN`, `ERROR`).
+{{< since version="0.5.19" >}} When filtering structured logs, compaction,
+retention, and restore records report the LTX level under `ltx_level` (and the
+startup record reports the configured log level as `log_level`), keeping `level`
+reserved for `slog` log severity (`DEBUG`, `INFO`, `WARN`, `ERROR`).
+Replica-client debug records for deleted LTX files nest the level under the
+client type (for example, `file.level` or `s3.level`).
 
 ## LTX Replication Errors
 

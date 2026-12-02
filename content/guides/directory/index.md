@@ -238,8 +238,10 @@ litestream databases
 litestream status
 ```
 
-You can also pass a specific discovered database path to `litestream status` to
-inspect a single database.
+You can also pass a specific discovered database's absolute path to
+`litestream status` to inspect a single database. If a `dir:` entry without
+`watch: true` matches no SQLite databases, `litestream databases` and
+`litestream status` exit with an error.
 
 
 ## Restoring databases
