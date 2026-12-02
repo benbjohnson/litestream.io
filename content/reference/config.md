@@ -366,6 +366,13 @@ human-readable output that is colorized when written to a terminal. Logging
 {{< since version="0.5.11" >}} Setting `source` to `true` adds the source file
 and line number to each log record.
 
+{{< since version="0.5.19" >}} Compaction, retention, and restore structured
+log records report the LTX level under `ltx_level` (and the startup record
+reports the configured log level under `log_level`) rather than `level`,
+avoiding key collisions with `slog`'s severity `level` attribute. Replica-client
+debug records for deleted LTX files nest the level under the client type (for
+example, `file.level` or `s3.level`).
+
 The defaults are shown below:
 
 ```yaml
@@ -447,15 +454,15 @@ Two consequences follow:
   boundary at `14:55:00`, 24 seconds in.
 
 A daemon started at `09:16:48` with `30s` and `1m` levels produces the sequence
-below, abridged to the timestamp and level:
+below, abridged to the timestamp and LTX level:
 
 ```
-09:16:50 compaction complete level=1     # immediate attempt at startup
-09:17:00 compaction complete level=2     # next 1m boundary
-09:17:00 compaction complete level=1     # next 30s boundary
-09:17:30 compaction complete level=1
-09:18:00 compaction complete level=2
-09:18:00 compaction complete level=1
+09:16:50 compaction complete ltx_level=1     # immediate attempt at startup
+09:17:00 compaction complete ltx_level=2     # next 1m boundary
+09:17:00 compaction complete ltx_level=1     # next 30s boundary
+09:17:30 compaction complete ltx_level=1
+09:18:00 compaction complete ltx_level=2
+09:18:00 compaction complete ltx_level=1
 ```
 
 Because the interval is truncated against absolute time, the grid is anchored to
@@ -1072,7 +1079,14 @@ The following settings are specific to S3 replicas:
 
 - `bucket`—Specifies the name of the remote bucket to replicate to.
 
-- `path`—Specifies the path to use within the bucket.
+- `path`—Specifies the path to use within the bucket. {{< since version="0.5.19" >}}
+  When omitted (or using a bare bucket URL such as `s3://mybucket`), buckets
+  with no existing root LTX files store LTX files under clean root keys
+  (`0000/...`) instead of leading-slash or `./` keys. Existing replicas using
+  legacy `./` or `/` root layouts are detected and preserved with a warning so
+  upgrades do not orphan backup history; if multiple root layouts exist in the
+  same bucket, Litestream returns an error. Set `path: "."` explicitly if an IAM
+  policy restricts access to `./*`.
 
 - `region`—Specifies the bucket's region. Only used for AWS S3 & Backblaze B2.
 
@@ -1507,7 +1521,13 @@ The following settings are specific to OSS replicas:
 - `secret-access-key`—Alibaba Cloud AccessKey Secret. Can also use `OSS_ACCESS_KEY_SECRET` environment variable.
 - `bucket`—OSS bucket name
 - `region`—OSS region (e.g., cn-hangzhou, us-west-1)
-- `path`—Path within the bucket
+- `path`—Path within the bucket. {{< since version="0.5.19" >}} When omitted (or
+  using a bare bucket URL such as `oss://mybucket`), buckets with no existing
+  root LTX files store LTX files under clean root keys (`0000/...`) while
+  existing legacy `./` or `/` root layouts are detected and preserved with a
+  warning. If multiple root layouts exist in the same bucket, Litestream returns
+  an error. Set `path: "."` explicitly if an access policy restricts access to
+  `./*`.
 - `part-size`—Part size for multipart uploads (default: 5MB)
 - `concurrency`—Number of parallel upload workers (default: 3)
 

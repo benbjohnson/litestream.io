@@ -224,6 +224,26 @@ dbs:
 ```
 
 
+## Inspecting directory databases
+
+{{< since version="0.5.19" >}} The [`litestream databases`](/reference/databases)
+and [`litestream status`](/reference/status) commands automatically expand `dir:`
+entries and list each discovered SQLite database:
+
+```sh
+# List all discovered databases and their replica types
+litestream databases
+
+# Show local replication status for all discovered databases
+litestream status
+```
+
+You can also pass a specific discovered database's absolute path to
+`litestream status` to inspect a single database. If a `dir:` entry without
+`watch: true` matches no SQLite databases, `litestream databases` and
+`litestream status` exit with an error.
+
+
 ## Restoring databases
 
 To restore a database from a directory replica, specify the full replica path
