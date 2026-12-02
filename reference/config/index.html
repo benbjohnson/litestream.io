@@ -365,6 +365,11 @@ especially useful in containerized environments, Kubernetes, and secret manageme
 <td>Standard AWS SDK variable</td>
 </tr>
 <tr>
+<td><code>AWS_SESSION_TOKEN</code></td>
+<td>AWS S3 temporary session token</td>
+<td>Standard AWS SDK variable for temporary STS/assumed-role credentials; no <code>LITESTREAM_SESSION_TOKEN</code> alias</td>
+</tr>
+<tr>
 <td><code>LITESTREAM_ACCESS_KEY_ID</code></td>
 <td>AWS S3 access key</td>
 <td>Sets <code>AWS_ACCESS_KEY_ID</code> if unset; config file takes precedence</td>
@@ -389,9 +394,14 @@ especially useful in containerized environments, Kubernetes, and secret manageme
 <p><strong>AWS Credential Precedence (highest to lowest):</strong></p>
 <ol>
 <li>Credentials in config file (replica-level or global)</li>
-<li><code>AWS_ACCESS_KEY_ID</code> / <code>AWS_SECRET_ACCESS_KEY</code> environment variables</li>
+<li><code>AWS_ACCESS_KEY_ID</code> / <code>AWS_SECRET_ACCESS_KEY</code> environment variables (with optional <code>AWS_SESSION_TOKEN</code>)</li>
 <li><code>LITESTREAM_ACCESS_KEY_ID</code> / <code>LITESTREAM_SECRET_ACCESS_KEY</code> environment variables</li>
+<li>AWS SDK default credential chain (shared credentials/config files, IAM roles)</li>
 </ol>
+<p>For temporary AWS STS or assumed-role credentials, Litestream passes <code>AWS_SESSION_TOKEN</code> through the AWS SDK default credential chain whenever <code>access-key-id</code> and <code>secret-access-key</code> are omitted from the configuration file. There is no <code>LITESTREAM_SESSION_TOKEN</code> alias and no YAML config field for session tokens — do not expand temporary keys into <code>access-key-id</code> or <code>secret-access-key</code> with <code>${...}</code>, because config-file credentials do not attach <code>AWS_SESSION_TOKEN</code>. <span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.19">
+    v0.5.19
+</span>
+ Replica URLs registered with <code>litestream register</code> (IPC) or opened by the VFS extension also read <code>AWS_SESSION_TOKEN</code> alongside <code>AWS_ACCESS_KEY_ID</code> and <code>AWS_SECRET_ACCESS_KEY</code>.</p>
 <h4 id="expansion-only-variables-must-use-var-syntax">Expansion-only Variables (must use <code>${VAR}</code> syntax)<a href="#expansion-only-variables-must-use-var-syntax" class="anchor" aria-hidden="true">#</a> </h4>
 <p>These variables are <strong>not</strong> automatically read. To use them, explicitly reference them
 in your config file using <code>${VAR}</code> syntax. Litestream will expand them before parsing
@@ -1284,6 +1294,11 @@ instead. The <code>AWS_ACCESS_KEY_ID</code> variable can also be used.</p>
 <p><code>secret-access-key</code>—Replica-specific secret key. If not specified, the global
 secret or the <code>LITESTREAM_SECRET_ACCESS_KEY</code> environment variable will be used
 instead. The <code>AWS_SECRET_ACCESS_KEY</code> variable can also be used.</p>
+<p>For temporary AWS STS or assumed-role credentials, omit <code>access-key-id</code> and
+<code>secret-access-key</code> from the configuration file (do not expand temporary keys
+with <code>${...}</code>) and set <code>AWS_ACCESS_KEY_ID</code>, <code>AWS_SECRET_ACCESS_KEY</code>, and
+<code>AWS_SESSION_TOKEN</code> in the environment, or use an IAM role. See
+<a href="#auto-read-environment-variables">Auto-read Environment Variables</a>.</p>
 </li>
 <li>
 <p><code>bucket</code>—Specifies the name of the remote bucket to replicate to.</p>
