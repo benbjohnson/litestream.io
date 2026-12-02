@@ -84,8 +84,8 @@ litestream restore [arguments] REPLICA_URL
     Incompatible with -f.
 
 -force
-    Overwrite an existing non-empty database file.
-    Required when the output path already exists and is not empty.
+    Overwrite an existing output database and SQLite sidecar files.
+    Required to remove sidecar files even when the output database is absent.
 
 -integrity-check MODE
     Run a post-restore integrity check on the database.
@@ -152,6 +152,14 @@ Boundary comparisons differ between the two flags. `-txid` is inclusive: a file
 is eligible when its maximum TXID is at or below the requested TXID.
 `-timestamp` is exclusive: a file must have been created strictly before the
 requested timestamp, so a file created at exactly that instant is skipped.
+
+{{< since version="0.5.19" >}} Timestamp-based restores also verify LTX
+contiguity up to the restore target, matching latest restores. If a missing-TXID
+gap exists in the replica at or before the requested timestamp, `restore` fails
+with a `non-contiguous ltx files` error instead of silently stopping at an
+earlier transaction. Compacted higher-level files excluded solely because they
+were created at or after the target timestamp still bridge retained lower-level
+files so valid compacted histories continue to restore normally.
 
 
 ## Conditional Restore Behavior
@@ -270,14 +278,24 @@ $ litestream restore -dry-run -json -o /tmp/my.db s3://mybkt/my.db
 overwrite an existing non-empty database file. This is a safety guard to prevent
 accidentally destroying a running database.
 
-If the output path already exists and is not empty (or if SQLite sidecar files
-like `-wal`, `-shm`, or `-journal` exist), the restore will fail with an error:
+If the output path already exists and is not empty, or if SQLite sidecar files
+(`-wal`, `-shm`, or `-journal`) exist at the output path, the restore will fail
+with an error:
 
 ```
 cannot restore, output path already exists and is not empty: /path/to/db. Use -force to overwrite
 ```
 
-Use the `-force` flag to explicitly allow overwriting:
+{{< since version="0.5.19" >}} This check also applies to orphaned SQLite
+sidecar files (`-wal`, `-shm`, `-journal`) even when the main output database
+file does not exist:
+
+```
+cannot restore, SQLite sidecar path already exists: /path/to/db-wal. Use -force to overwrite
+```
+
+Use the `-force` flag to explicitly remove any existing output database and
+SQLite sidecar files before restoring:
 
 ```
 $ litestream restore -force -o /tmp/my.db s3://mybkt/my.db

@@ -93,6 +93,12 @@ dbs:
 You can also use the `OSS_ACCESS_KEY_ID` and `OSS_ACCESS_KEY_SECRET` environment
 variables instead of specifying the credentials in your configuration file.
 
+{{< since version="0.5.19" >}} Bare bucket URLs without a path (for example,
+`oss://BUCKET.oss-REGION.aliyuncs.com`) write clean root keys (`0000/...`) for
+new or empty buckets while automatically detecting and preserving legacy `./` or
+`/` root layouts in existing buckets with a warning. If a RAM policy restricts
+access to `./*`, set `path: "."` explicitly.
+
 
 ## Advanced Options
 

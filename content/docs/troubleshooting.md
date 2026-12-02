@@ -810,6 +810,11 @@ Look for these key messages:
 - `sync error`: Replication issues
 - `checkpoint completed`: Successful WAL checkpoint
 
+{{< since version="0.5.19" >}} When filtering structured logs, LTX compaction
+and storage levels are logged under the `ltx_level` attribute (and the
+configured log level at startup under `log_level`), keeping `level` reserved for
+`slog` log severity (`DEBUG`, `INFO`, `WARN`, `ERROR`).
+
 ## LTX Replication Errors
 
 {{< since version="0.5.7" >}} LTX (Litestream Transaction Log) errors occur when

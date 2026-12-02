@@ -166,6 +166,12 @@ temporary keys with `${...}`) and provide `AWS_ACCESS_KEY_ID`,
 `AWS_SECRET_ACCESS_KEY`, and `AWS_SESSION_TOKEN` via environment variables (or
 rely on an IAM role).
 
+{{< since version="0.5.19" >}} Bare bucket URLs without a path (for example,
+`s3://BUCKETNAME`) write clean root keys (`0000/...`) for new or empty buckets
+while automatically detecting and preserving legacy `./` or `/` root layouts in
+existing buckets with a warning. If an IAM policy restricts access to `./*`, set
+`path: "."` explicitly.
+
 
 ## Using S3 Access Points
 

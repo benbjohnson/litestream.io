@@ -11,6 +11,10 @@ weight: 510
 The `databases` command lists all databases in the configuration file along with
 their associated replica.
 
+{{< since version="0.5.19" >}} Databases configured via `dir:`
+([directory replication](/guides/directory)) are expanded so each discovered
+SQLite database is listed individually with its replica type.
+
 ## Usage
 
 ```

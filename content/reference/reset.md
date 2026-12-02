@@ -33,11 +33,18 @@ litestream reset [arguments] DB_PATH
 
 -config PATH
     Specifies the configuration file. Use "-" to read from standard input.
-    Defaults to /etc/litestream.yml
+    Defaults to $LITESTREAM_CONFIG or /etc/litestream.yml.
 
 -no-expand-env
     Disables environment variable expansion in configuration file.
 ```
+
+{{< since version="0.5.19" >}} Configuration path resolution matches other
+Litestream commands: `-config` takes precedence, followed by the
+`LITESTREAM_CONFIG` environment variable, and then the default
+`/etc/litestream.yml`. A missing configuration file is tolerated only when
+falling back to the implicit default `/etc/litestream.yml`; if `-config` or
+`LITESTREAM_CONFIG` points to a nonexistent file, `reset` returns an error.
 
 
 ## Dry Run
