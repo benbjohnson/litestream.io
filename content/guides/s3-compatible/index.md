@@ -545,13 +545,13 @@ dbs:
       secret-access-key: ${NEON_SECRET_ACCESS_KEY}
 ```
 
-Or pass the branch endpoint explicitly:
+Or pass the branch endpoint and region explicitly:
 
 ```yaml
 dbs:
   - path: /path/to/db
     replica:
-      url: s3://mybucket/db?endpoint=https://br-cool-darkness-a1b2c3d4.storage.c-6.us-east-2.aws.neon.tech
+      url: s3://mybucket/db?endpoint=https://br-cool-darkness-a1b2c3d4.storage.c-6.us-east-2.aws.neon.tech&region=us-east-2
       access-key-id: ${NEON_ACCESS_KEY_ID}
       secret-access-key: ${NEON_SECRET_ACCESS_KEY}
 ```
@@ -565,7 +565,9 @@ dbs:
   and sets `sign-payload: true` and `force-path-style: true`; you can omit
   these settings
 - When the bucket name is prefixed to the branch endpoint host in the replica
-  URL, Litestream also extracts `region` from the host automatically
+  URL, Litestream also extracts `region` from the host automatically. When you
+  pass `endpoint` explicitly, also set `region` to the branch's region
+  (otherwise requests default to `us-east-1`)
 - Create a bucket with
   `neon buckets create <name> --project-id <project> --branch <branch>`
 - Create S3 credentials with
@@ -625,7 +627,7 @@ automatically configured in Litestream v0.5.0+ based on the endpoint URL.
 | Vultr | Yes | Yes | No | — |
 | Scaleway | Yes | Yes | No | ✓ |
 | Supabase | Yes | Optional | Auto | ✓ |
-| Neon Object Storage | Yes | Optional (auto from host) | Auto | ✓ (v0.5.18+) |
+| Neon Object Storage | Yes | Auto from prefixed host; set with explicit endpoint | Auto | ✓ (v0.5.18+) |
 | Tigris | Yes | `auto` | No | ✓ |
 | Filebase | Yes | `us-east-1` | Auto | ✓ |
 
