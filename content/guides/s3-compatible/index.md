@@ -139,7 +139,8 @@ dbs:
 - Create access keys in the MinIO Console before configuring Litestream
 - The `region` field is optional; MinIO ignores the value. Set `us-east-1` if
   your tooling requires one
-- For self-signed certificates, add `skip-verify: true` (not for production)
+- For private CA or self-signed certificates, set `ca-file` to your PEM-encoded
+  CA bundle (or `skip-verify: true` for local development only)
 - Default credentials for new installations are `minioadmin`/`minioadmin`
 
 See the [Configuration Reference](/reference/config/#minio-configuration) for
@@ -595,6 +596,28 @@ replica:
   force-path-style: true
 ```
 
+### ca-file
+
+{{< since version="0.5.19" >}} Specify a PEM-encoded CA certificate bundle to
+verify self-signed or private CA certificates on internal S3-compatible
+endpoints without disabling TLS verification:
+
+```yaml
+replica:
+  type: s3
+  bucket: mybucket
+  endpoint: https://minio.internal:9000
+  ca-file: /etc/ssl/certs/internal-ca.pem
+```
+
+Certificates in `ca-file` are appended to the system trust store, and paths
+support `~` expansion. You can also pass the CA bundle via the `ca-file` (or
+`caFile`) URL query parameter:
+
+```sh
+litestream restore -o /path/to/db "s3://mybucket/db?endpoint=https://minio.internal:9000&ca-file=/etc/ssl/certs/internal-ca.pem"
+```
+
 ### skip-verify
 
 Disable TLS certificate verification for self-signed certificates (development
@@ -608,7 +631,8 @@ replica:
   skip-verify: true
 ```
 
-**Warning:** Never use `skip-verify: true` in production environments.
+**Warning:** Never use `skip-verify: true` in production environments. Use
+`ca-file` instead to trust your private CA certificate.
 
 ### Performance Tuning
 

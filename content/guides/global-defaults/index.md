@@ -107,6 +107,7 @@ S3-compatible services:
 | `bucket` | Default bucket name |
 | `force-path-style` | Use path-style URLs instead of virtual-hosted |
 | `skip-verify` | Disable TLS verification |
+| `ca-file` | Path to PEM-encoded CA certificate bundle (v0.5.19+) |
 
 ### Azure Blob Storage Settings
 

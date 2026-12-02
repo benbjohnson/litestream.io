@@ -9,8 +9,9 @@ weight: 405
 ---
 
 This guide covers advanced S3 configuration options, including multipart upload
-tuning and storage classes. These settings control how Litestream uploads data
-to S3 and S3-compatible storage services.
+tuning, storage classes, and custom CA certificates. These settings control how
+Litestream uploads data to and connects with S3 and S3-compatible storage
+services.
 
 {{< since version="0.5.3" >}} Part size and concurrency configuration options
 were added in Litestream v0.5.3.
@@ -289,6 +290,49 @@ can be read, so `litestream restore` fails against them.
 
 S3-compatible providers support different storage class values — check your
 provider's documentation before setting this option.
+
+## Custom CA Certificates
+
+{{< since version="0.5.19" >}} When connecting to an internal or self-hosted
+S3-compatible endpoint that uses a private certificate authority or self-signed
+certificate, set `ca-file` to a PEM-encoded CA certificate bundle instead of
+disabling TLS verification with `skip-verify`:
+
+```yaml
+dbs:
+  - path: /path/to/db
+    replica:
+      type: s3
+      bucket: mybucket
+      path: db
+      endpoint: https://minio.internal:9000
+      ca-file: /etc/ssl/certs/internal-ca.pem
+```
+
+You can also set `ca-file` as a top-level
+[global replica default](/guides/global-defaults/) or pass it as a URL query
+parameter using either `ca-file` or `caFile`:
+
+```yaml
+dbs:
+  - path: /path/to/db
+    replica:
+      url: s3://mybucket/db?endpoint=https://minio.internal:9000&ca-file=/etc/ssl/certs/internal-ca.pem
+```
+
+Key behaviors:
+
+- **Appends to system roots**: Certificates from `ca-file` are added to the
+  system certificate pool rather than replacing it.
+- **Path expansion**: Leading `~` paths (such as `~/certs/ca.pem`) are expanded
+  to the current user's home directory.
+- **YAML precedence**: If both the YAML `ca-file` setting and a URL query
+  parameter are specified, the YAML setting takes precedence.
+- **Scoped to S3 requests**: The custom CA bundle applies only to S3 service
+  calls (including bucket region lookup); AWS credential providers (STS, IMDS,
+  SSO) continue using default system TLS verification.
+- **Validation on startup**: Litestream returns an error if `ca-file` cannot be
+  read or contains no valid PEM certificates.
 
 ## Troubleshooting
 
