@@ -333,6 +333,9 @@ Key behaviors:
   SSO) continue using default system TLS verification.
 - **Validation on startup**: Litestream returns an error if `ca-file` cannot be
   read or contains no valid PEM certificates.
+- **Interaction with `skip-verify`**: If `skip-verify: true` is also set,
+  certificate verification stays disabled, though `ca-file` is still read and
+  validated as a PEM file at startup.
 
 ## Troubleshooting
 
