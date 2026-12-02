@@ -56,6 +56,7 @@ Litestream automatically reads and applies these variables without config change
 |----------|---------|-------|
 | `AWS_ACCESS_KEY_ID` | AWS S3 access key | Standard AWS SDK variable |
 | `AWS_SECRET_ACCESS_KEY` | AWS S3 secret key | Standard AWS SDK variable |
+| `AWS_SESSION_TOKEN` | AWS S3 temporary session token | {{< since version="0.5.19" >}} Standard AWS SDK variable for temporary STS/assumed-role credentials; no `LITESTREAM_SESSION_TOKEN` alias |
 | `LITESTREAM_ACCESS_KEY_ID` | AWS S3 access key | Sets `AWS_ACCESS_KEY_ID` if unset; config file takes precedence |
 | `LITESTREAM_SECRET_ACCESS_KEY` | AWS S3 secret key | Sets `AWS_SECRET_ACCESS_KEY` if unset; config file takes precedence |
 | `LITESTREAM_AZURE_ACCOUNT_KEY` | Azure Blob Storage key | Read by ABS replica if not specified in config |
@@ -64,8 +65,11 @@ Litestream automatically reads and applies these variables without config change
 **AWS Credential Precedence (highest to lowest):**
 
 1. Credentials in config file (replica-level or global)
-2. `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` environment variables
+2. `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` environment variables (with optional `AWS_SESSION_TOKEN` {{< since version="0.5.19" >}})
 3. `LITESTREAM_ACCESS_KEY_ID` / `LITESTREAM_SECRET_ACCESS_KEY` environment variables
+4. AWS SDK default credential chain (shared credentials/config files, IAM roles)
+
+{{< since version="0.5.19" >}} When using temporary AWS STS or assumed-role credentials with `s3://` replica URLs, Litestream reads `AWS_SESSION_TOKEN` and passes it alongside static credentials (sending the `X-Amz-Security-Token` header). There is no `LITESTREAM_SESSION_TOKEN` alias and no YAML config field for session tokens; when using temporary credentials with a configuration file, omit `access-key-id` and `secret-access-key` from the YAML file so Litestream uses the environment variables via the AWS SDK default credential chain.
 
 #### Expansion-only Variables (must use `${VAR}` syntax)
 
@@ -956,6 +960,13 @@ The following settings are specific to S3 replicas:
 - `secret-access-key`—Replica-specific secret key. If not specified, the global
   secret or the `LITESTREAM_SECRET_ACCESS_KEY` environment variable will be used
   instead. The `AWS_SECRET_ACCESS_KEY` variable can also be used.
+
+  {{< since version="0.5.19" >}} For temporary AWS STS or assumed-role
+  credentials, omit `access-key-id` and `secret-access-key` from the
+  configuration file and set `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and
+  `AWS_SESSION_TOKEN` in the environment (or use an IAM role). For `s3://`
+  replica URLs, `AWS_SESSION_TOKEN` is also read automatically alongside static
+  credentials.
 
 - `bucket`—Specifies the name of the remote bucket to replicate to.
 

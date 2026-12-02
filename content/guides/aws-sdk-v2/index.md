@@ -33,7 +33,7 @@ The SDK upgrade is transparent to users with standard configurations.
 
 ### What Still Works
 
-- Environment variable authentication (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`)
+- Environment variable authentication (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `AWS_SESSION_TOKEN` {{< since version="0.5.19" >}})
 - Configuration file credentials (`access-key-id`, `secret-access-key`)
 - IAM roles on EC2, ECS, and Lambda
 - S3-compatible storage providers (MinIO, DigitalOcean Spaces, Backblaze B2)
@@ -75,7 +75,7 @@ memory is approximately `part-size × concurrency`. For example, 10MB parts with
 The SDK v2 credential chain looks for credentials in this order:
 
 1. Explicit credentials in configuration file
-2. Environment variables (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`)
+2. Environment variables (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN`)
 3. Shared credentials file (`~/.aws/credentials`)
 4. Shared config file (`~/.aws/config`)
 5. ECS task IAM role
@@ -99,6 +99,17 @@ dbs:
 ```sh
 export AWS_ACCESS_KEY_ID=AKIAxxxxxxxxxxxxxxxx
 export AWS_SECRET_ACCESS_KEY=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/xxxxxxxxx
+export AWS_REGION=us-east-1
+```
+
+{{< since version="0.5.19" >}} For temporary AWS STS or assumed-role
+credentials, also export `AWS_SESSION_TOKEN` (used automatically for both
+`s3://` replica URLs and the AWS SDK default credential chain):
+
+```sh
+export AWS_ACCESS_KEY_ID=ASIAxxxxxxxxxxxxxxxx
+export AWS_SECRET_ACCESS_KEY=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/xxxxxxxxx
+export AWS_SESSION_TOKEN=IQoJb3JpZ2luX2Vj...
 export AWS_REGION=us-east-1
 ```
 

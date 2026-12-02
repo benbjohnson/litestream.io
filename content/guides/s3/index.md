@@ -91,6 +91,15 @@ export AWS_ACCESS_KEY_ID=AKIAxxxxxxxxxxxxxxxx
 export AWS_SECRET_ACCESS_KEY=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/xxxxxxxxx
 ```
 
+{{< since version="0.5.19" >}} If you are using temporary AWS STS or assumed-role
+credentials, also export `AWS_SESSION_TOKEN`:
+
+```sh
+export AWS_ACCESS_KEY_ID=ASIAxxxxxxxxxxxxxxxx
+export AWS_SECRET_ACCESS_KEY=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/xxxxxxxxx
+export AWS_SESSION_TOKEN=IQoJb3JpZ2luX2Vj...
+```
+
 Then you can specify your bucket as a replica URL on the command line. For
 example, you can replicate a database to your bucket with the following command.
 
@@ -150,6 +159,12 @@ dbs:
 ```
 
 {{< since version="0.5.0" >}} Litestream v0.5.0+ uses AWS SDK v2, which maintains compatibility with existing authentication methods.
+
+{{< since version="0.5.19" >}} To use temporary AWS STS or assumed-role
+credentials with a configuration file, omit `access-key-id` and
+`secret-access-key` from the YAML file and provide `AWS_ACCESS_KEY_ID`,
+`AWS_SECRET_ACCESS_KEY`, and `AWS_SESSION_TOKEN` via environment variables (or
+rely on an IAM role).
 
 
 ## Using S3 Access Points
