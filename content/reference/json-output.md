@@ -96,7 +96,7 @@ control socket.
 
 ```json
 {
-  "version": "v0.5.12",
+  "version": "v{{< version >}}",
   "pid": 12345,
   "uptime_seconds": 5400,
   "started_at": "2026-05-28T10:00:00Z",

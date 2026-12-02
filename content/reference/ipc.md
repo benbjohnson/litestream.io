@@ -68,7 +68,7 @@ Returns information about the running Litestream daemon including version, PID, 
 ```bash
 $ curl --unix-socket /var/run/litestream.sock \
     http://localhost/info
-{"version":"0.5.8","pid":12345,"uptime_seconds":3600,"started_at":"2026-02-12T00:00:00Z","database_count":1}
+{"version":"{{< version >}}","pid":12345,"uptime_seconds":3600,"started_at":"2026-02-12T00:00:00Z","database_count":1}
 ```
 
 ---

@@ -144,7 +144,7 @@ runtime, so export it in the shell or set it in your process manager instead.
 
 ## Build requirements
 
-- Go 1.25+ with a working CGO toolchain (gcc/clang).
+- Go 1.26+ with a working CGO toolchain (gcc/clang).
 - Build with the VFS & extension tags using the repository Makefile (handles platform flags):
 
 ```sh
