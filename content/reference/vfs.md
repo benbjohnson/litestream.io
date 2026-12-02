@@ -56,7 +56,7 @@ export LITESTREAM_REPLICA_URL=s3://mybucket/db
 import sqlite3
 import litestream_vfs
 
-conn = sqlite3.connect(":memory:")
+conn = sqlite3.connect(":memory:", uri=True)
 litestream_vfs.load(conn)
 
 # Open a replica database
@@ -65,14 +65,14 @@ conn.execute("ATTACH DATABASE 'file:replica.db?vfs=litestream' AS replica")
 
 ### Node.js
 
-Install from npm:
+Install from npm, along with the `sqlite3` package used by the example below:
 
 ```sh
-npm install litestream-vfs
+npm install litestream-vfs sqlite3
 ```
 
-The package uses `optionalDependencies` to install only the binary for your
-platform automatically.
+The `litestream-vfs` package uses `optionalDependencies` to install only the
+binary for your platform automatically.
 
 **API:**
 
@@ -87,15 +87,31 @@ export LITESTREAM_REPLICA_URL=s3://mybucket/db
 ```
 
 ```javascript
-const Database = require('better-sqlite3');
+const sqlite3 = require('sqlite3');
 const { getLoadablePath } = require('litestream-vfs');
 
-const db = new Database(':memory:');
-db.loadExtension(getLoadablePath());
+const flags = sqlite3.OPEN_READWRITE | sqlite3.OPEN_CREATE | sqlite3.OPEN_URI;
 
-// Open a replica database
-db.exec("ATTACH DATABASE 'file:replica.db?vfs=litestream' AS replica");
+const db = new sqlite3.Database(':memory:', flags, (err) => {
+  if (err) throw err;
+  db.loadExtension(getLoadablePath(), (err) => {
+    if (err) throw err;
+    // Open a replica database
+    db.exec("ATTACH DATABASE 'file:replica.db?vfs=litestream' AS replica", (err) => {
+      if (err) throw err;
+    });
+  });
+});
 ```
+
+The example uses the `sqlite3` package because the VFS is selected through a URI
+filename, and SQLite parses one only when URI filenames are enabled (for example,
+with `SQLITE_OPEN_URI`). `better-sqlite3` does not enable URI filenames by
+default, so it treats `file:replica.db?vfs=litestream` as a literal filename and
+attaches an empty database by that name. Its only switch is the undocumented
+`SQLITE_USE_URI=1` environment variable, read when the module loads. Without it,
+the `ATTACH` succeeds and leaves a file named `file:replica.db?vfs=litestream`
+in the working directory; the failure surfaces later as a missing-table error.
 
 ### Ruby
 
