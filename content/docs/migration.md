@@ -108,7 +108,7 @@ dbs:
       url: s3://my-bucket/app
 ```
 
-{{< alert icon="⚠️" text="Retention is <strong>not</strong> a replica setting and never has been in v0.5. If your v0.3.x config had <code>retention</code> under a replica, drop it during the migration and set the global <code>snapshot.retention</code> instead. Litestream ignores unrecognized keys rather than rejecting them, so a leftover <code>retention:</code> under <code>replica:</code> starts cleanly and silently leaves you on the 24h default." >}}
+{{< alert icon="⚠️" text="Retention is <strong>not</strong> a replica setting and never has been in v0.5. If your v0.3.x config had <code>retention</code> under a replica, drop it during the migration and set the global <code>snapshot.retention</code> instead. Litestream ignores unrecognized keys rather than rejecting them, so a leftover <code>retention:</code> under <code>replica:</code> starts cleanly and leaves you on the 24h default (since v0.5.19, Litestream logs a <code>configuration contains unrecognized or duplicate key</code> warning)." >}}
 
 Retention moved to the root `snapshot` block, which applies to every database:
 
@@ -1093,8 +1093,9 @@ Error: yaml: unmarshal errors:
 ### Settings That Appear to Have No Effect
 
 Litestream ignores unrecognized configuration keys instead of rejecting them, so
-a misplaced setting starts cleanly and silently does nothing. If a value seems
-not to apply, confirm it belongs where you put it. The
+a misplaced setting starts cleanly and has no effect (since v0.5.19, Litestream
+logs a `configuration contains unrecognized or duplicate key` warning). If a
+value seems not to apply, confirm it belongs where you put it. The
 [Configuration Reference]({{< ref "/reference/config" >}}) is the authoritative
 list. Two common cases:
 
