@@ -122,6 +122,39 @@ ADC automatically supports:
 - Service account key file (via `GOOGLE_APPLICATION_CREDENTIALS`)
 
 
+### Configuration validation warnings
+
+During configuration parsing, Litestream logs non-fatal `WARN` messages for
+common misconfigurations so existing deployments continue to start while
+surfacing mistakes early:
+
+- **Unrecognized or duplicate YAML keys** {{< since version="0.5.19" >}} —
+  After loading the configuration, Litestream runs a strict YAML pass to detect
+  unknown or duplicate mapping keys (for example, a misspelled field name or a
+  stray `retention:` under `replica:` or `levels:`). Each finding is logged as:
+
+  ```text
+  level=WARN msg="configuration contains unrecognized or duplicate key" detail="line 6: field retention not found in type main.ReplicaConfig"
+  ```
+
+  Unrecognized keys still have no effect and do not block startup.
+
+- **Snapshot retention shorter than snapshot or compaction intervals** —
+  When `snapshot.retention` is explicitly configured (globally or on a database)
+  shorter than `snapshot.interval`, Litestream logs `snapshot retention is
+  shorter than snapshot interval` with `field`, `retention`, and `interval`.
+  {{< since version="0.5.19" >}} Litestream also compares `snapshot.retention`
+  against every configured entry in `levels:` and logs a warning for each
+  compaction level whose `interval` is longer than `snapshot.retention`:
+
+  ```text
+  level=WARN msg="snapshot retention is shorter than compaction level interval" field=snapshot.retention retention=2h0m0s ltx_level=3 interval=3h0m0s
+  ```
+
+  For per-database overrides, `field` identifies the database entry as
+  `dbs[<path-or-dir>].snapshot.retention`. Startup is not blocked.
+
+
 ## Global settings
 
 ### Retention
@@ -312,10 +345,13 @@ levels:
   - interval: 1h
 ```
 
-`interval` is the only key an entry accepts. Unrecognized keys are silently
-ignored rather than rejected, so a stray `retention:` under a level entry has no
-effect. Litestream does not require intervals to grow with the level; each one
-only has to be greater than zero.
+`interval` is the only key an entry accepts. Unrecognized keys have no effect
+and do not reject the configuration—{{< since version="0.5.19" >}} Litestream
+logs a `WARN` (`configuration contains unrecognized or duplicate key`) for stray
+keys such as a `retention:` under a level entry. See
+[Configuration validation warnings](#configuration-validation-warnings).
+Litestream does not require intervals to grow with the level; each one only has
+to be greater than zero.
 
 **Position in the list sets the level number.** The first entry configures L1,
 the second L2, the third L3, and so on. There is no `level:` key — a level's
@@ -409,6 +445,29 @@ Snapshot settings are global and apply to every database in the configuration.
 but those values are promoted to the global configuration rather than applied
 per-database. See [Per-database snapshot
 settings](#per-database-snapshot-settings) for the promotion and conflict rules.
+
+**Retention interval warnings:** {{< since version="0.5.19" >}} At startup, if
+`snapshot.retention` (set globally or on a database) is shorter than
+`snapshot.interval` or shorter than any configured compaction level's `interval`
+in `levels:`, Litestream logs a `WARN` (`snapshot retention is shorter than
+snapshot interval` or `snapshot retention is shorter than compaction level
+interval` with `field`, `retention`, `ltx_level`, and `interval`). See
+[Configuration validation warnings](#configuration-validation-warnings).
+
+**Intermediate retention cutoff clamping:** {{< since version="0.5.19" >}}
+During snapshot retention enforcement, Litestream preserves LTX files at
+intermediate compaction levels (levels above L0 that compact into a higher
+non-snapshot level) until the next compaction level has consumed them. When the
+retention cutoff derived from the minimum retained snapshot (`min_snapshot_txid`)
+is clamped down to `next_level_max_txid + 1` to avoid deleting unconsumed LTX
+files, Litestream logs a `DEBUG` record:
+
+```text
+level=DEBUG msg="intermediate retention cutoff clamped" ltx_level=1 next_level=2 min_snapshot_txid=000000000000001e next_level_max_txid=000000000000000a min_txid=000000000000000b
+```
+
+Set `logging.level: debug` to observe these clamps when diagnosing why
+intermediate-level LTX files remain in storage longer than `snapshot.retention`.
 
 
 ### L0 Retention
