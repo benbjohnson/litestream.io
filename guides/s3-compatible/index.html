@@ -228,6 +228,7 @@ Automatic Provider Detection New in v0.5.0: Litestream automatically detects S3-
         <li><a href="#scaleway-object-storage">Scaleway Object Storage</a></li>
         <li><a href="#tigris-flyio">Tigris (Fly.io)</a></li>
         <li><a href="#supabase-storage">Supabase Storage</a></li>
+        <li><a href="#neon-object-storage">Neon Object Storage</a></li>
         <li><a href="#filebase">Filebase</a></li>
       </ul>
     </li>
@@ -316,6 +317,14 @@ for most providers.</p>
 <tr>
 <td>Supabase Storage</td>
 <td><code>*.supabase.co</code></td>
+<td><code>sign-payload: true</code>, <code>force-path-style: true</code></td>
+</tr>
+<tr>
+<td>Neon Object Storage <span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.18">
+    v0.5.18
+</span>
+</td>
+<td><code>*.storage.*.neon.tech</code></td>
 <td><code>sign-payload: true</code>, <code>force-path-style: true</code></td>
 </tr>
 <tr>
@@ -844,6 +853,51 @@ Supabase resources.</p>
 <li>Generate S3 access keys in <strong>Settings</strong> &gt; <strong>Storage</strong> in the Supabase dashboard</li>
 </ul>
 <p>See the <a href="/guides/supabase/">Supabase Storage Guide</a> for detailed setup instructions.</p>
+<h3 id="neon-object-storage">Neon Object Storage<a href="#neon-object-storage" class="anchor" aria-hidden="true">#</a> </h3>
+<p><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.18">
+    v0.5.18
+</span>
+ <a href="https://neon.com/docs/storage/overview">Neon Object Storage</a>
+provides branch-aware, S3-compatible object storage built into Neon. Each Neon
+branch has its own storage endpoint, so the endpoint selects which branch
+Litestream replicates to.</p>
+<p><strong>Configuration:</strong></p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-yaml" data-lang="yaml"><span class="line"><span class="cl"><span class="nt">dbs</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span>- <span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l">/path/to/db</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">replica</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">url</span><span class="p">:</span><span class="w"> </span><span class="l">s3://mybucket.br-cool-darkness-a1b2c3d4.storage.c-6.us-east-2.aws.neon.tech/db</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">access-key-id</span><span class="p">:</span><span class="w"> </span><span class="l">${NEON_ACCESS_KEY_ID}</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">secret-access-key</span><span class="p">:</span><span class="w"> </span><span class="l">${NEON_SECRET_ACCESS_KEY}</span><span class="w">
+</span></span></span></code></pre></div><p>Or pass the branch endpoint and region explicitly:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-yaml" data-lang="yaml"><span class="line"><span class="cl"><span class="nt">dbs</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span>- <span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l">/path/to/db</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">replica</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">url</span><span class="p">:</span><span class="w"> </span><span class="l">s3://mybucket/db?endpoint=https://br-cool-darkness-a1b2c3d4.storage.c-6.us-east-2.aws.neon.tech&amp;region=us-east-2</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">access-key-id</span><span class="p">:</span><span class="w"> </span><span class="l">${NEON_ACCESS_KEY_ID}</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">secret-access-key</span><span class="p">:</span><span class="w"> </span><span class="l">${NEON_SECRET_ACCESS_KEY}</span><span class="w">
+</span></span></span></code></pre></div><p><strong>Notes:</strong></p>
+<ul>
+<li>Endpoint format:
+<code>https://&lt;BRANCH_ID&gt;.storage.&lt;CELL&gt;.&lt;REGION&gt;.&lt;CLOUD&gt;.neon.tech</code> (for example,
+<code>https://br-cool-darkness-a1b2c3d4.storage.c-6.us-east-2.aws.neon.tech</code>)</li>
+<li>Litestream v0.5.18+ automatically detects <code>*.storage.*.neon.tech</code> endpoints
+and sets <code>sign-payload: true</code> and <code>force-path-style: true</code>; you can omit
+these settings</li>
+<li>When the bucket name is prefixed to the branch endpoint host in the replica
+URL, Litestream also extracts <code>region</code> from the host automatically. When you
+pass <code>endpoint</code> explicitly, also set <code>region</code> to the branch&rsquo;s region
+(otherwise requests default to <code>us-east-1</code>)</li>
+<li>Create a bucket with
+<code>neon buckets create &lt;name&gt; --project-id &lt;project&gt; --branch &lt;branch&gt;</code></li>
+<li>Create S3 credentials with
+<code>neon credentials create --project-id &lt;project&gt; --branch &lt;branch&gt; --scope storage:read --scope storage:write</code>
+(use the credential token ID <code>nak_...</code> as <code>access-key-id</code> and
+<code>s3_secret_access_key</code> as <code>secret-access-key</code>)</li>
+<li>Child branches inherit a copy-on-write snapshot of the parent branch&rsquo;s
+buckets, so <code>litestream restore</code> against a child branch endpoint reads the
+replica as it existed when the branch was created, and writes on either
+branch stay isolated</li>
+</ul>
 <h3 id="filebase">Filebase<a href="#filebase" class="anchor" aria-hidden="true">#</a> </h3>
 <p><a href="https://filebase.com/">Filebase</a> provides S3-compatible access to decentralized
 storage networks including IPFS and Sia.</p>
@@ -964,6 +1018,13 @@ automatically configured in Litestream v0.5.0+ based on the endpoint URL.</p>
 <td>Optional</td>
 <td>Auto</td>
 <td>✓</td>
+</tr>
+<tr>
+<td>Neon Object Storage</td>
+<td>Yes</td>
+<td>Auto from prefixed host; set with explicit endpoint</td>
+<td>Auto</td>
+<td>✓ (v0.5.18+)</td>
 </tr>
 <tr>
 <td>Tigris</td>
