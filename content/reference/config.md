@@ -1512,6 +1512,12 @@ Validation checks each compaction level (except snapshot level 9) for:
 - **Gap detection** — Identifies holes in the transaction log
 - **Overlap detection** — Identifies duplicate transaction ranges
 
+{{< since version="0.5.18" >}} When [Prometheus metrics]({{< ref "metrics" >}})
+are enabled, validation results are exported as
+[Validation Metrics]({{< ref "metrics#validation-metrics" >}})
+(`litestream_validation_checks_total`, `litestream_last_validation_success`,
+and `litestream_last_validation_success_timestamp_seconds`).
+
 ### Encryption
 
 {{< alert icon="⛔️" text="**Age client-side encryption is unsupported in v0.5.x.** Since v0.5.1, a replica configuration whose `age:` block sets `identities` or `recipients` causes Litestream to exit at startup with the error `age encryption is not currently supported`. (v0.5.0 accepted age settings but silently ignored them.) Server-side encryption for S3 replicas via SSE-C / SSE-KMS is unaffected." >}}

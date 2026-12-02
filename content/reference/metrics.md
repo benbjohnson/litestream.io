@@ -272,6 +272,70 @@ litestream_replica_operation_errors_total{replica_type="s3",operation="DELETE",c
 ```
 
 
+## Validation Metrics
+
+{{< since version="0.5.18" >}} These metrics expose the results of background
+[replica validation]({{< ref "config#validation" >}}), which checks LTX files
+for sort order and contiguity when `validation.interval` is configured. All
+validation metrics include a `db` label containing the absolute path to the
+database file and a `level` label containing the compaction level number (for
+example, `0`, `1`, or `2`). Snapshot level 9 is excluded from validation.
+
+### litestream_validation_checks_total
+
+**Type:** Counter
+**Labels:** `db`, `level`, `result`
+
+{{< since version="0.5.18" >}}
+
+Number of replica validation checks performed, grouped by result. The `result`
+label is one of:
+
+- `success`: validation passed with no integrity errors
+- `invalid`: validation completed and found one or more LTX integrity errors
+  (gaps, overlaps, or unsorted files)
+- `error`: validation failed to run (for example, a storage backend error while
+  listing LTX files)
+
+```
+litestream_validation_checks_total{db="/var/lib/myapp.db",level="0",result="success"} 12
+litestream_validation_checks_total{db="/var/lib/myapp.db",level="0",result="invalid"} 0
+litestream_validation_checks_total{db="/var/lib/myapp.db",level="0",result="error"} 0
+```
+
+
+### litestream_last_validation_success
+
+**Type:** Gauge
+**Labels:** `db`, `level`
+
+{{< since version="0.5.18" >}}
+
+Whether the last replica validation check succeeded (`1`) or failed (`0`). A
+check fails when it reports LTX integrity errors (`invalid`) or cannot complete
+(`error`). Zero before the first check completes.
+
+```
+litestream_last_validation_success{db="/var/lib/myapp.db",level="0"} 1
+litestream_last_validation_success{db="/var/lib/myapp.db",level="1"} 1
+```
+
+
+### litestream_last_validation_success_timestamp_seconds
+
+**Type:** Gauge
+**Labels:** `db`, `level`
+
+{{< since version="0.5.18" >}}
+
+Unix time (in seconds) of the last successful replica validation check. Remains
+`0` until a check succeeds for the given database and level.
+
+```
+litestream_last_validation_success_timestamp_seconds{db="/var/lib/myapp.db",level="0"} 1740000000
+```
+
+
 ## Example Prometheus Queries
 
 ### Replication Lag
@@ -306,6 +370,15 @@ Track database size growth:
 litestream_db_size
 ```
 
+### Time Since Last Successful Validation
+
+Track seconds elapsed since the last successful validation check for each
+database and compaction level (after at least one check has succeeded):
+
+```promql
+time() - (litestream_last_validation_success_timestamp_seconds > 0)
+```
+
 
 ## Alerting Examples
 
@@ -332,6 +405,15 @@ groups:
         annotations:
           summary: "Litestream replication appears stopped"
           description: "No sync operations for database {{ $labels.db }}"
+
+      - alert: LitestreamValidationFailed
+        expr: litestream_last_validation_success == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Litestream replica validation failed"
+          description: "Replica validation failed for database {{ $labels.db }} at level {{ $labels.level }}"
 ```
 
 
