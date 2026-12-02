@@ -91,7 +91,7 @@ configured databases, and available LTX files.
 === Litestream Status Report ===
 
 Version Information:
-0.5.14
+{{< version >}}
 
 Current Config Path:
 /etc/litestream.yml
@@ -201,7 +201,7 @@ Prints the Litestream version.
 **Example output:**
 
 ```
-0.5.14
+{{< version >}}
 ```
 
 ### litestream_reset
@@ -399,7 +399,7 @@ If your AI client cannot connect to the MCP server:
 
    ```
    $ litestream replicate -config litestream.yml
-   INFO litestream version=0.5.14
+   INFO litestream version={{< version >}}
    INFO Starting MCP Streamable HTTP server addr=:3001
    ```
 

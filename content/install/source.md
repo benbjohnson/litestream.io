@@ -33,7 +33,7 @@ binary.
 ### Prerequisites
 
 - CGO toolchain (gcc/clang)
-- Go 1.25+
+- Go 1.26+
 
 ### Build command
 

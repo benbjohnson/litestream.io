@@ -38,8 +38,8 @@ manager, and no OS distribution files.
 
 | Variant | Tags | Base |
 |---------|------|------|
-| Default (Debian) | `latest`, `0.5.14` | `debian:bookworm-slim` |
-| Hardened (Scratch) | `0.5-scratch`, `0.5.14-scratch` | `scratch` |
+| Default (Debian) | `latest`, `{{< version >}}` | `debian:bookworm-slim` |
+| Hardened (Scratch) | `0.5-scratch`, `{{< version >}}-scratch` | `scratch` |
 
 Existing users are unaffected — the default tags (`latest`, version numbers)
 continue to produce the Debian image.
@@ -59,7 +59,7 @@ docker pull litestream/litestream:0.5-scratch
 ```
 
 Replace `litestream/litestream` with `litestream/litestream:0.5-scratch` (or
-a version-pinned tag like `0.5.14-scratch`) in your Dockerfiles and run commands.
+a version-pinned tag like `{{< version >}}-scratch`) in your Dockerfiles and run commands.
 Note that there is no `latest-scratch` tag — use the minor version tag
 (`0.5-scratch`) to track the latest scratch release.
 
