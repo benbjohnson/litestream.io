@@ -232,6 +232,8 @@ Restoration will only run if the output database file does not exist so you cann
     <li><a href="#json-output-1">JSON Output</a></li>
     <li><a href="#follow-mode">Follow Mode</a>
       <ul>
+        <li><a href="#journal-mode-and-reader-best-practices">Journal Mode and Reader Best Practices</a></li>
+        <li><a href="#fail-fast-error-handling-and-supervision">Fail-Fast Error Handling and Supervision</a></li>
         <li><a href="#crash-recovery">Crash Recovery</a></li>
       </ul>
     </li>
@@ -243,7 +245,7 @@ Restoration will only run if the output database file does not exist so you cann
         <li><a href="#restore-to-new-path">Restore to new path</a></li>
         <li><a href="#point-in-time-restore">Point-in-time restore</a></li>
         <li><a href="#follow-mode-1">Follow mode</a></li>
-        <li><a href="#follow-mode-with-custom-interval">Follow mode with custom interval</a></li>
+        <li><a href="#follow-mode-with-custom-interval-and-lock-timeout">Follow mode with custom interval and lock timeout</a></li>
         <li><a href="#dry-run-1">Dry run</a></li>
         <li><a href="#dry-run-with-json-output">Dry run with JSON output</a></li>
         <li><a href="#force-overwrite-1">Force overwrite</a></li>
@@ -313,11 +315,19 @@ as on a development machine.</p>
 -f
     Continuously restores new data as it becomes available.
     The restored database should only be opened in read-only mode.
+    Exits with an error if applying updates fails or database locks
+    cannot be acquired within -follow-lock-timeout.
+    Keep read transactions short and use DELETE journal mode on the replica.
+    WAL connections can retain locks until closed, even between queries.
     Incompatible with -txid and -timestamp.
 
 -follow-interval DURATION
     Sets the polling interval for follow mode.
     Defaults to 1s.
+
+-follow-lock-timeout DURATION
+    Maximum wait for SQLite database locks in follow mode.
+    Defaults to 5s.
 
 -dry-run
     Print the restore plan without writing any files.
@@ -617,14 +627,68 @@ This keeps the restored database up-to-date as new transactions are replicated,
 enabling read-only database replicas that stay in sync with the primary.</p>
 <div class="alert alert-warning d-flex" role="alert">
   <div class="flex-shrink-1 alert-icon">⚠️</div>
-  <div class="w-100">The restored database must only be opened in **read-only mode** (e.g. `PRAGMA query_only = ON` or `?mode=ro`). Writing to the database while follow mode is running will cause conflicts.</div>
+  <div class="w-100">The restored database must only be opened in <strong>read-only mode</strong> (for example, <code>file:replica.db?mode=ro</code> or <code>PRAGMA query_only = ON</code>). Writing to the database or switching it to <code>WAL</code> mode while follow mode is running will cause conflicts or lock timeouts.</div>
 </div>
-<p>Follow mode runs indefinitely until stopped with <code>Ctrl+C</code> (SIGINT), at which
-point it shuts down cleanly. The polling interval can be adjusted with
-<code>-follow-interval</code> (default: <code>1s</code>).</p>
+<p>Follow mode runs until stopped with <code>Ctrl+C</code> (SIGINT) or until an unrecoverable
+error occurs. The polling interval can be adjusted with <code>-follow-interval</code>
+(default: <code>1s</code>), and the maximum time spent waiting for SQLite&rsquo;s exclusive
+database lock (the <code>PENDING</code> byte followed by the <code>SHARED</code> byte range) can be
+adjusted with <code>-follow-lock-timeout</code> <span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.20">
+    v0.5.20
+</span>
+ (default:
+<code>5s</code>; must be a positive duration).</p>
 <p>The <code>-f</code> flag is incompatible with <code>-txid</code> and <code>-timestamp</code> because follow mode
 is designed to continuously track the latest state rather than restore to a
 fixed point.</p>
+<h3 id="journal-mode-and-reader-best-practices">Journal Mode and Reader Best Practices<a href="#journal-mode-and-reader-best-practices" class="anchor" aria-hidden="true">#</a> </h3>
+<p><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.20">
+    v0.5.20
+</span>
+ Follow mode publishes the follower database in
+<code>DELETE</code> journal mode (and normalizes an existing follower database back to
+<code>DELETE</code> mode on resume). Normal one-shot <code>litestream restore</code> without <code>-f</code> is
+unchanged and preserves <code>WAL</code> mode.</p>
+<p>To let follow mode acquire brief exclusive locks while applying LTX updates,
+configure read-only consumers as follows:</p>
+<ul>
+<li><strong>Open read-only:</strong> Use a read-only SQLite URI such as
+<code>file:/path/to/replica.db?mode=ro</code> (or <code>PRAGMA query_only = ON</code>).</li>
+<li><strong>Keep read transactions short:</strong> Long-running queries hold a <code>SHARED</code> lock
+that blocks LTX application until the transaction finishes.</li>
+<li><strong>Set <code>busy_timeout</code>:</strong> Configure a reasonable <code>busy_timeout</code> (for example,
+<code>PRAGMA busy_timeout = 5000;</code>, or your driver&rsquo;s DSN parameter such as
+<code>?_pragma=busy_timeout(5000)</code> for <code>modernc.org/sqlite</code> or
+<code>?_busy_timeout=5000</code> for <code>mattn/go-sqlite3</code>) so readers wait out brief
+exclusive locks during LTX applies instead of failing immediately.</li>
+<li><strong>Do not switch the follower to <code>WAL</code> mode:</strong> SQLite <code>WAL</code> connections retain
+<code>SHARED</code> locks until closed—even between queries—which prevents follow mode
+from acquiring an exclusive lock and triggers <code>-follow-lock-timeout</code> errors.</li>
+</ul>
+<div class="alert alert-warning d-flex" role="alert">
+  <div class="flex-shrink-1 alert-icon">⚠️</div>
+  <div class="w-100">On Unix systems, SQLite's VFS shares a single process-wide <code>SHARED</code> lock across connections within the same process. Continuously overlapping read transactions in one process can starve exclusive lock acquisition and trigger <code>-follow-lock-timeout</code> even when individual queries are short.</div>
+</div>
+<h3 id="fail-fast-error-handling-and-supervision">Fail-Fast Error Handling and Supervision<a href="#fail-fast-error-handling-and-supervision" class="anchor" aria-hidden="true">#</a> </h3>
+<p><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.20">
+    v0.5.20
+</span>
+ Follow mode fails fast and exits with a non-zero
+status if applying updates fails or if SQLite&rsquo;s exclusive lock cannot be
+acquired within <code>-follow-lock-timeout</code>, rather than stalling indefinitely or
+logging errors and continuing.</p>
+<p>Before exiting on an error, Litestream persists the last fully applied
+transaction ID to <code>&lt;db&gt;-txid</code> if any LTX files in the batch were applied. Run
+<code>litestream restore -f</code> under a process supervisor (such as systemd or
+Kubernetes) so restarts resume cleanly from <code>&lt;db&gt;-txid</code> without re-restoring
+from scratch:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-ini" data-lang="ini"><span class="line"><span class="cl"><span class="k">[Service]</span>
+</span></span><span class="line"><span class="cl"><span class="na">ExecStart</span><span class="o">=</span><span class="s">/usr/bin/litestream restore -f -follow-lock-timeout 10s -o /var/lib/read-replica.db s3://mybkt/db</span>
+</span></span><span class="line"><span class="cl"><span class="na">Restart</span><span class="o">=</span><span class="s">on-failure</span>
+</span></span><span class="line"><span class="cl"><span class="na">RestartSec</span><span class="o">=</span><span class="s">2s</span>
+</span></span></code></pre></div><p>Note that <code>Restart=on-failure</code> will also retry permanent startup errors (such
+as a missing <code>-txid</code> file or a non-empty <code>-wal</code> file), so rely on your
+supervisor&rsquo;s start-rate limits or monitor repeated restart failures.</p>
 <h3 id="crash-recovery">Crash Recovery<a href="#crash-recovery" class="anchor" aria-hidden="true">#</a> </h3>
 <p><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.10">
     v0.5.10
@@ -642,9 +706,17 @@ restart without requiring a full re-restore.</p>
 corresponding <code>-txid</code> file, it reads the saved TXID and resumes replication
 from that point. This avoids re-downloading and re-applying the entire database
 history.</p>
+<p><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.20">
+    v0.5.20
+</span>
+ On startup, follow mode also checks for a
+non-empty <code>&lt;db&gt;-wal</code> file beside the follower database and refuses to start if
+one exists. A non-empty WAL file indicates that something wrote to the follower
+or that it was previously promoted to <code>WAL</code> mode at the same path, so its frames
+may have diverged from <code>&lt;db&gt;-txid</code>.</p>
 <div class="alert alert-warning d-flex" role="alert">
   <div class="flex-shrink-1 alert-icon">⚠️</div>
-  <div class="w-100">If the database file exists but the `-txid` file is missing, follow mode cannot determine where to resume safely and will return an error. Delete the database file and run a fresh restore.</div>
+  <div class="w-100">If the database file exists but the <code>-txid</code> file is missing, follow mode cannot determine where to resume safely and will return an error. Delete the database file and run a fresh restore.</div>
 </div>
 <table>
 <thead>
@@ -657,6 +729,13 @@ history.</p>
 <tr>
 <td>Database exists, <code>-txid</code> file missing</td>
 <td>Error: delete the database and re-restore</td>
+</tr>
+<tr>
+<td>Non-empty <code>&lt;db&gt;-wal</code> file exists <span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.20">
+    v0.5.20
+</span>
+</td>
+<td>Error: follower WAL may diverge from saved TXID; delete the database, <code>-wal</code>/<code>-shm</code>, and <code>-txid</code> files to re-restore</td>
 </tr>
 <tr>
 <td>Saved TXID is older than earliest snapshot</td>
@@ -697,9 +776,14 @@ location:</p>
 <p>Continuously restore new data from an S3 replica to maintain a read-only
 replica:</p>
 <pre tabindex="0"><code>$ litestream restore -f -o /tmp/read-replica.db s3://mybkt/db
-</code></pre><h3 id="follow-mode-with-custom-interval">Follow mode with custom interval<a href="#follow-mode-with-custom-interval" class="anchor" aria-hidden="true">#</a> </h3>
-<p>Use a longer polling interval to reduce the frequency of replica checks:</p>
-<pre tabindex="0"><code>$ litestream restore -f -follow-interval 5s -o /tmp/read-replica.db s3://mybkt/db
+</code></pre><h3 id="follow-mode-with-custom-interval-and-lock-timeout">Follow mode with custom interval and lock timeout<a href="#follow-mode-with-custom-interval-and-lock-timeout" class="anchor" aria-hidden="true">#</a> </h3>
+<p>Use a longer polling interval to reduce replica checks, or adjust
+<code>-follow-lock-timeout</code> <span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.20">
+    v0.5.20
+</span>
+ to control how long follow
+mode waits for active readers to release SQLite locks before exiting:</p>
+<pre tabindex="0"><code>$ litestream restore -f -follow-interval 5s -follow-lock-timeout 10s -o /tmp/read-replica.db s3://mybkt/db
 </code></pre><h3 id="dry-run-1">Dry run<a href="#dry-run-1" class="anchor" aria-hidden="true">#</a> </h3>
 <p>Preview the restore plan without writing any files:</p>
 <pre tabindex="0"><code>$ litestream restore -dry-run -o /tmp/my.db s3://mybkt/my.db

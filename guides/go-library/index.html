@@ -218,6 +218,7 @@
         <li><a href="#compaction-levels">Compaction levels</a></li>
         <li><a href="#database-options">Database options</a></li>
         <li><a href="#replica-options">Replica options</a></li>
+        <li><a href="#restore-options">Restore options</a></li>
         <li><a href="#s3-tls-configuration">S3 TLS configuration</a></li>
       </ul>
     </li>
@@ -549,7 +550,29 @@ local database doesn&rsquo;t exist. This pattern works well with ephemeral conta
 <p>Configure sync behavior:</p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-go" data-lang="go"><span class="line"><span class="cl"><span class="nx">replica</span> <span class="o">:=</span> <span class="nx">litestream</span><span class="p">.</span><span class="nf">NewReplicaWithClient</span><span class="p">(</span><span class="nx">db</span><span class="p">,</span> <span class="nx">client</span><span class="p">)</span>
 </span></span><span class="line"><span class="cl"><span class="nx">replica</span><span class="p">.</span><span class="nx">SyncInterval</span> <span class="p">=</span> <span class="mi">1</span> <span class="o">*</span> <span class="nx">time</span><span class="p">.</span><span class="nx">Second</span>  <span class="c1">// How often to sync to replica
-</span></span></span></code></pre></div><h3 id="s3-tls-configuration">S3 TLS configuration<a href="#s3-tls-configuration" class="anchor" aria-hidden="true">#</a> </h3>
+</span></span></span></code></pre></div><h3 id="restore-options">Restore options<a href="#restore-options" class="anchor" aria-hidden="true">#</a> </h3>
+<p>Initialize <code>RestoreOptions</code> with <code>litestream.NewRestoreOptions()</code> to apply
+defaults (<code>DefaultRestoreParallelism</code>, <code>DefaultFollowInterval</code> of <code>1s</code>, and
+<code>DefaultFollowLockTimeout</code> of <code>5s</code>):</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-go" data-lang="go"><span class="line"><span class="cl"><span class="nx">opt</span> <span class="o">:=</span> <span class="nx">litestream</span><span class="p">.</span><span class="nf">NewRestoreOptions</span><span class="p">()</span>
+</span></span><span class="line"><span class="cl"><span class="nx">opt</span><span class="p">.</span><span class="nx">OutputPath</span> <span class="p">=</span> <span class="s">&#34;/path/to/read-replica.db&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="nx">opt</span><span class="p">.</span><span class="nx">Follow</span> <span class="p">=</span> <span class="kc">true</span>
+</span></span><span class="line"><span class="cl"><span class="nx">opt</span><span class="p">.</span><span class="nx">FollowInterval</span> <span class="p">=</span> <span class="mi">1</span> <span class="o">*</span> <span class="nx">time</span><span class="p">.</span><span class="nx">Second</span>
+</span></span><span class="line"><span class="cl"><span class="nx">opt</span><span class="p">.</span><span class="nx">FollowLockTimeout</span> <span class="p">=</span> <span class="mi">5</span> <span class="o">*</span> <span class="nx">time</span><span class="p">.</span><span class="nx">Second</span> <span class="c1">// Defaults to DefaultFollowLockTimeout (5s)
+</span></span></span><span class="line"><span class="cl"><span class="c1"></span>
+</span></span><span class="line"><span class="cl"><span class="k">if</span> <span class="nx">err</span> <span class="o">:=</span> <span class="nx">replica</span><span class="p">.</span><span class="nf">Restore</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span> <span class="nx">opt</span><span class="p">);</span> <span class="nx">err</span> <span class="o">!=</span> <span class="kc">nil</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">log</span><span class="p">.</span><span class="nf">Fatal</span><span class="p">(</span><span class="nx">err</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span></code></pre></div><p><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.20">
+    v0.5.20
+</span>
+ <code>RestoreOptions.FollowLockTimeout</code> controls how
+long follow mode waits to acquire SQLite&rsquo;s exclusive database lock before
+returning an error. If zero or negative, it defaults to
+<code>litestream.DefaultFollowLockTimeout</code> (<code>5 * time.Second</code>). See the
+<a href="/reference/restore#follow-mode"><code>litestream restore</code> follow mode reference</a> for
+journal-mode and reader configuration requirements.</p>
+<h3 id="s3-tls-configuration">S3 TLS configuration<a href="#s3-tls-configuration" class="anchor" aria-hidden="true">#</a> </h3>
 <p><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.19">
     v0.5.19
 </span>
