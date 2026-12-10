@@ -349,11 +349,12 @@ expansion.</p>
 </span>
  Litestream automatically sets <code>$PID</code> during config
 file parsing, expanding to the current process ID. This is useful for creating
-unique replica paths when running multiple Litestream instances on the same host:</p>
+unique replica paths when running multiple Litestream instances for separate
+databases on the same host:</p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-yaml" data-lang="yaml"><span class="line"><span class="cl"><span class="nt">dbs</span><span class="p">:</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">  </span>- <span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l">/data/myapp.db</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">replicas</span><span class="p">:</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">      </span>- <span class="nt">url</span><span class="p">:</span><span class="w"> </span><span class="l">file:///tmp/replicas/$PID/myapp</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">replica</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">url</span><span class="p">:</span><span class="w"> </span><span class="l">file:///tmp/replicas/$PID/myapp</span><span class="w">
 </span></span></span></code></pre></div><h3 id="environment-variables">Environment Variables<a href="#environment-variables" class="anchor" aria-hidden="true">#</a> </h3>
 <p>Litestream supports environment variables for configuring authentication credentials.
 There are two types:</p>
@@ -1941,8 +1942,32 @@ This has been simplified to use a single <code>replica</code> field:</p>
 </span></span></span><span class="line"><span class="cl"><span class="w">  </span>- <span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l">/local/path/to/db</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">replica</span><span class="p">:</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">url</span><span class="p">:</span><span class="w"> </span><span class="l">s3://myawsbucket/db</span><span class="w">
-</span></span></span></code></pre></div><p>If you need multiple backup destinations, consider using your cloud provider&rsquo;s
-cross-region replication features or multiple Litestream instances.</p>
+</span></span></span></code></pre></div><div class="alert alert-warning d-flex" role="alert">
+  <div class="flex-shrink-1 alert-icon">⚠️</div>
+  <div class="w-100">Only <strong>one</strong> Litestream instance should replicate a given live SQLite database at a time—even when each instance uses a separate <code>meta-path</code> and replica destination.</div>
+</div>
+<p>Running multiple Litestream processes against the same live SQLite database is
+<strong>not supported</strong> and can compromise WAL checkpointing and backup continuity:</p>
+<ul>
+<li><strong>Blocked checkpoints, WAL growth, and writer stalls:</strong> Each Litestream
+instance holds a long-running SQLite read transaction to prevent other
+processes from checkpointing WAL frames before they are replicated. When one
+instance releases its read lock to checkpoint, the second instance&rsquo;s open read
+transaction still pins the WAL, preventing <code>PASSIVE</code> checkpoints from
+advancing, causing forced <code>TRUNCATE</code> checkpoints to contend or fail with
+<code>SQLITE_BUSY</code>, and stalling application writes under load.</li>
+<li><strong>Forced snapshot fallbacks:</strong> Isolating <code>meta-path</code> only separates
+Litestream&rsquo;s local metadata directory—not the shared SQLite <code>-wal</code> file or its
+lock state. If one instance checkpoints or resets the WAL while another is
+between read locks, the other instance observes a changed WAL salt/offset and
+falls back to taking a full snapshot instead of incremental WAL replication.</li>
+</ul>
+<p>If you need multiple backup destinations (for example, both a local NAS and
+S3-compatible object storage), run a single Litestream instance for the
+database and mirror the replica storage downstream—using your storage
+provider&rsquo;s cross-region replication or a periodic sync tool (such as <code>rclone</code>
+or <code>aws s3 sync</code>) from the primary replica destination to the secondary
+destination.</p>
 <h3 id="retention-period">Retention period<a href="#retention-period" class="anchor" aria-hidden="true">#</a> </h3>
 <p>Replicas maintain a snapshot of the database as well as a contiguous sequence of
 LTX page updates. These updates take up space so new snapshots are created and

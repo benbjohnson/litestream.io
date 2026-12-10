@@ -436,9 +436,13 @@ filesystem, where lock coordination cannot work correctly.</p>
 named volumes or locally-attached block storage.</p>
 </li>
 <li>
-<p><strong>Single writer</strong>: Ensure only one process writes to the database at a time.
-Litestream coordinates with your application through SQLite&rsquo;s locking, but
-only one Litestream instance should replicate a given database.</p>
+<p><strong>Single writer and single Litestream instance</strong>: Ensure only one process
+writes to the database at a time. Litestream coordinates with your
+application through SQLite&rsquo;s locking, and only one Litestream instance
+should replicate a given database—even with separate <code>meta-path</code> or replica
+destinations (see
+<a href="/reference/config#legacy-multiple-replicas">Configuration Reference</a>
+for why and how to mirror backups to multiple destinations).</p>
 </li>
 <li>
 <p><strong>Set busy_timeout</strong>: Configure your application with
