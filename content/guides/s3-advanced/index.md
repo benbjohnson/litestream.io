@@ -421,8 +421,10 @@ time depends on the lease duration.
 command line without writing Go code by running the standalone `s3lease`
 supervisory wrapper (`cmd/s3lease` in the Litestream repository). `s3lease`
 acquires the S3 lease, starts your command, renews the lease in the background,
-terminates the child process if renewal fails or a termination signal is
-received, and releases the lease on exit.
+and releases the lease when the child exits (exiting with the child's exit
+code). On a termination signal, `s3lease` forwards the first signal to the child
+and waits for it to exit; a second signal or a lease renewal failure kills the
+child process group.
 
 Install `s3lease` from source (requires Go 1.26+):
 
@@ -435,6 +437,12 @@ Run a command while holding an S3 lease:
 ```sh
 s3lease -url s3://my-bucket/db litestream replicate -config /etc/litestream.yml
 ```
+
+For S3-compatible endpoints, pass endpoint options as query parameters in `-url`
+(for example,
+`s3://my-bucket/db?endpoint=https://s3.example.com&force-path-style=true`) or
+set `LITESTREAM_S3_ENDPOINT`. Note that `litestream replicate` still reads its
+own `endpoint` setting from its configuration file.
 
 Available flags:
 
@@ -451,9 +459,12 @@ Available flags:
 
 ### Requirements
 
-Distributed leasing requires an S3 provider that supports conditional writes.
-AWS S3 supports this natively. Check your provider's documentation for
-`If-Match`/`If-None-Match` header support.
+Distributed leasing requires an S3 provider that enforces conditional writes
+**and** conditional deletes (`If-Match` and `If-None-Match` on `PUT`, and
+`If-Match` on `DELETE`). AWS S3 supports both natively. Check your provider's
+documentation before relying on leasing in production—providers that ignore
+`If-Match` on `DELETE` can allow a holder whose lease expired to delete a newer
+owner's `lock.json` on exit.
 
 Distributed leasing is available both through the standalone `s3lease` runner
 above and programmatically through the Go library API (see the
