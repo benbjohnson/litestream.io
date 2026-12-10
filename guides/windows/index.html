@@ -297,7 +297,14 @@ use <code>C:\Litestream\litestream.yml</code> as the default configuration path 
 can override that with the <code>-config</code> flag.</p>
 <p>All logging messages will go to the terminal window when running from the
 command line and the Event Log is not used.</p>
-<h2 id="see-also">See Also<a href="#see-also" class="anchor" aria-hidden="true">#</a> </h2>
+<p><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.20">
+    v0.5.20
+</span>
+ When using local <code>file://</code> replica URLs on
+Windows, include the drive letter after three slashes (<code>file:///C:/backups/db</code>
+refers to <code>C:\backups\db</code>):</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-powershell" data-lang="powershell"><span class="line"><span class="cl"><span class="n">litestream</span> <span class="n">replicate</span> <span class="n">C:</span><span class="p">\</span><span class="n">data</span><span class="p">\</span><span class="n">app</span><span class="p">.</span><span class="py">db</span> <span class="n">file</span><span class="err">:</span><span class="p">///</span><span class="n">C:</span><span class="p">/</span><span class="n">backups</span><span class="p">/</span><span class="n">app</span>
+</span></span></code></pre></div><h2 id="see-also">See Also<a href="#see-also" class="anchor" aria-hidden="true">#</a> </h2>
 <ul>
 <li><a href="/getting-started">Getting Started</a> - Introduction to Litestream basics</li>
 <li><a href="/how-it-works">How It Works</a> - Understanding WAL, checkpoints, and replication</li>

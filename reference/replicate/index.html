@@ -250,6 +250,15 @@ is the recommended approach for production systems.</p>
 standard input instead of a file on disk. See
 <a href="https://litestream.io/reference/config/#reading-from-standard-input">Reading from standard input</a>
 for examples.</p>
+<p><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.20">
+    v0.5.20
+</span>
+ <code>litestream replicate</code> fails immediately at
+startup if a configured database <code>path</code> (or command-line <code>DB_PATH</code>) points to an
+existing directory (<code>database path is a directory, not a SQLite database file</code>).
+To replicate all SQLite databases inside a directory, use the <code>dir:</code> setting
+described in <a href="/guides/directory">Directory Replication</a>. A file path that does
+not exist yet is still accepted.</p>
 <h3 id="replicate-a-single-file-command-line-mode">Replicate a single file (Command-line mode)<a href="#replicate-a-single-file-command-line-mode" class="anchor" aria-hidden="true">#</a> </h3>
 <p>This command format sets up replication for a single database file <code>DB_PATH</code>
 to a single replica URL without a configuration file. <span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.0">
