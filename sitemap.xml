@@ -213,6 +213,13 @@
   </url>
   
   <url>
+    <loc>https://litestream.io/guides/neon/</loc>
+    <lastmod>2026-10-27T00:00:00+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  
+  <url>
     <loc>https://litestream.io/guides/gcs/</loc>
     <lastmod>2021-06-02T00:00:00+00:00</lastmod>
     <changefreq>weekly</changefreq>

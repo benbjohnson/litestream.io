@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en-US">
+  <head>
+  <meta charset="utf-8">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+  
+  <link rel="stylesheet" href="/main.7ad5f274d1cdd5bd233cfc14b9bb0307a473cc777382194184689da7e5e6508364ed37e25e1aa0a95cd67bdc14c4b434d22e8e3c0b146e61a65aba7651e3b4f2.css" integrity="sha512-etXydNHN1b0jPPwUubsDB6RzzHdzghlBhGidp&#43;XmUINk7TfiXhqgqVzWe9wUxLQ00i6OPAsUbmGmWrp2UeO08g==" crossorigin="anonymous">
+<noscript><style>img.lazyload { display: none; }</style></noscript>
+
+<link rel="preconnect" href="https://fonts.gstatic.com">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,300;0,400;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet">
+
+  <meta name="robots" content="index, follow">
+  <meta name="googlebot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
+  <meta name="bingbot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
+  <title>Replicating to Neon Object Storage - Litestream</title>
+<meta name="description" content="Litestream replicates SQLite databases in real-time to S3.">
+<link rel="canonical" href="https://litestream.io/guides/neon/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://litestream.io/images/twitter-image.png">
+<meta name="twitter:title" content="Replicating to Neon Object Storage">
+<meta name="twitter:description" content="This guide will show you how to use Neon Object Storage as a database replica path for Litestream. Neon Object Storage provides an S3-compatible API that works with Litestream&rsquo;s S3 replica type. You will need a Neon account and the Neon CLI to complete this guide.
+v0.5.18 Litestream automatically detects Neon storage endpoints and configures the required settings for you.
+Object storage is part of a Neon branch: each branch has its own storage endpoint and its own buckets, so the endpoint you use selects the branch that Litestream replicates to.">
+<meta name="twitter:site" content="@litestreamio">
+<meta name="twitter:creator" content="@benbjohnson">
+
+<meta name="twitter:site" content="@litestreamio">
+<meta name="twitter:creator" content="@benbjohnson">
+
+<script type="application/ld+json">
+{
+  "@context": "http://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [{
+        "@type": "ListItem",
+        "position":  1 ,
+        "name": "Home",
+        "item": "https:\/\/litestream.io\/"
+    },{
+        "@type": "ListItem",
+        "position":  2 ,
+        "name": "Guides",
+        "item": "https:\/\/litestream.io\/guides\/"
+    },{
+        "@type": "ListItem",
+        "position":  3 ,
+        "name": "Neon",
+        "item": "https:\/\/litestream.io\/guides\/neon\/"
+    }]
+}
+</script>
+
+  <meta name="theme-color" content="#fff">
+<link rel="apple-touch-icon" sizes="180x180" href="https://litestream.io/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="https://litestream.io/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="https://litestream.io/favicon-16x16.png">
+<link rel="manifest" href="https://litestream.io/site.webmanifest">
+  
+</head>
+  <body class="guides single">
+    <header class="navbar fixed-top navbar-expand-md navbar-light">
+  <div class="container align-items-baseline">
+    <input class="menu-btn order-0" type="checkbox" id="menu-btn">
+
+    <label class="menu-icon d-md-none" for="menu-btn"><span class="navicon"></span></label>
+
+    <a class="navbar-brand order-1 order-md-0 mr-auto" href="https://litestream.io/">
+      <img class="d-md-inline d-none" src="/images/logo.svg" />
+      <span class="d-sm-inline d-md-none">Litestream</span>
+    </a>
+
+    <ul class="navbar-nav social-nav order-3 order-md-5">
+      <li class="nav-item">
+          <a class="nav-link" href="https://twitter.com/litestreamio"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-twitter"><path d="M23 3a10.9 10.9 0 0 1-3.14 1.53 4.48 4.48 0 0 0-7.86 3v1A10.66 10.66 0 0 1 3 4s-4 9 5 13a11.64 11.64 0 0 1-7 2c9 5 20 0 20-11.5a4.5 4.5 0 0 0-.08-.83A7.72 7.72 0 0 0 23 3z"></path></svg><span class="ml-2 sr-only">Twitter</span></a>
+        </li>
+      <li class="nav-item">
+          <a class="nav-link" href="https://github.com/benbjohnson/litestream"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-github"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg><span class="ml-2 sr-only">GitHub</span></a>
+        </li>
+      </ul>
+
+    <div class="collapse navbar-collapse order-4 order-md-1">
+      <ul class="navbar-nav main-nav mr-auto order-5 order-md-2"><li class="nav-item">
+            <a class="nav-link" href="https://litestream.io/install">Install</a>
+          </li>
+        <li class="nav-item">
+            <a class="nav-link" href="https://litestream.io/guides">Guides</a>
+          </li>
+        <li class="nav-item">
+            <a class="nav-link" href="https://litestream.io/reference">Reference</a>
+          </li>
+        <li class="nav-item">
+            <a class="nav-link" href="https://github.com/benbjohnson/litestream">GitHub</a>
+          </li>
+        </ul>
+      <div class="break order-6 d-md-none"></div>
+    </div>
+  </div>
+</header>
+    <div class="version-banner alert alert-warning text-center mb-0" role="alert" style="border-radius: 0;">
+  <div class="container">
+    <strong>v0.5.x</strong> - Latest - Actively maintained with new features and bug fixes| <a href="/v0.3/" class="alert-link">View v0.3.14 (Previous)</a></div>
+</div>
+    <div class="wrap container" role="document">
+      <div class="content">
+        
+	<div class="row flex-xl-nowrap">
+		<div class="col-lg-5 col-xl-4 docs-sidebar">
+			<nav class="docs-links" aria-label="Main navigation">
+				<h3>
+    <a href="https://litestream.io/install">Install</a>
+  </h3>
+  <ul class="list-unstyled">
+    <li><a class="docs-link" href="https://litestream.io/install/mac/">macOS</a></li>
+    <li><a class="docs-link" href="https://litestream.io/install/linux/">Linux</a></li>
+    <li><a class="docs-link" href="https://litestream.io/install/source/">Build from Source</a></li>
+    </ul>
+  <h3>
+    <a href="https://litestream.io/">General</a>
+  </h3>
+  <ul class="list-unstyled">
+    <li><a class="docs-link" href="https://litestream.io/getting-started/">Getting Started</a></li>
+    <li><a class="docs-link" href="https://litestream.io/tips/">Tips &amp; Caveats</a></li>
+    <li><a class="docs-link" href="https://litestream.io/how-it-works/">How it works</a></li>
+    <li><a class="docs-link" href="https://litestream.io/how-it-works/vfs/">Read Replicas with VFS</a></li>
+    <li><a class="docs-link" href="https://litestream.io/alternatives/">Alternatives</a></li>
+    </ul>
+  <h3>
+    <a href="https://litestream.io/guides/">Infrastructure Guides</a>
+  </h3>
+  <ul class="list-unstyled">
+    <li><a class="docs-link" href="https://litestream.io/guides/docker/">Running in a Docker container</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/kubernetes/">Running in a Kubernetes cluster</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/systemd/">Running as a Systemd service</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/windows/">Running as a Windows Service</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/directory-watcher/">Directory Watcher</a></li>
+    </ul>
+  <h3>
+    <a href="https://litestream.io/guides/">Replica Guides</a>
+  </h3>
+  <ul class="list-unstyled">
+    <li><a class="docs-link" href="https://litestream.io/guides/global-defaults/">Global Replica Defaults</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/s3/">Replicating to Amazon S3</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/aws-sdk-v2/">AWS SDK v2 Migration</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/alibaba-oss/">Replicating to Alibaba Cloud OSS</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/s3-advanced/">S3 Advanced Configuration</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/vfs/">VFS Read Replicas</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/go-library/">Using Litestream as a Go Library</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/vfs-write-mode/">VFS Write Mode</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/vfs-hydration/">VFS Hydration</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/azure/">Replicating to Azure Blob Storage</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/s3-compatible/">Replicating to S3-Compatible Services</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/backblaze/">Replicating to Backblaze B2</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/digitalocean/">Replicating to DigitalOcean Spaces</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/scaleway/">Replicating to Scaleway Object Storage</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/tigris/">Replicating to Tigris (Fly.io)</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/supabase/">Replicating to Supabase Storage</a></li>
+    <li><a class="docs-link active" href="https://litestream.io/guides/neon/">Replicating to Neon Object Storage</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/gcs/">Replicating to Google Cloud Storage</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/linode/">Replicating to Linode Object Storage</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/sftp/">Replicating to an SFTP Server</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/file/">Replicating to a Local File Path</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/nats/">Replicating to NATS JetStream</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/directory/">Replicating Directories</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/webdav/">Replicating to a WebDAV Server</a></li>
+    </ul>
+  <h3>
+    <a href="https://litestream.io/docs/">Help</a>
+  </h3>
+  <ul class="list-unstyled">
+    <li><a class="docs-link" href="https://litestream.io/docs/migration/">Migration Guide</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/wal-truncate-threshold/">WAL Truncate Threshold Configuration</a></li>
+    <li><a class="docs-link" href="https://litestream.io/docs/troubleshooting/">Troubleshooting</a></li>
+    </ul>
+  <h3>
+    <a href="https://litestream.io/reference/">Reference</a>
+  </h3>
+  <ul class="list-unstyled">
+    <li><a class="docs-link" href="https://litestream.io/reference/config/">Configuration File</a></li>
+    <li><a class="docs-link" href="https://litestream.io/reference/vfs/">VFS Extension</a></li>
+    <li><a class="docs-link" href="https://litestream.io/reference/metrics/">Prometheus Metrics</a></li>
+    <li><a class="docs-link" href="https://litestream.io/reference/databases/">Command: databases</a></li>
+    <li><a class="docs-link" href="https://litestream.io/reference/mcp/">MCP Server</a></li>
+    <li><a class="docs-link" href="https://litestream.io/reference/replicate/">Command: replicate</a></li>
+    <li><a class="docs-link" href="https://litestream.io/reference/ltx/">Command: ltx</a></li>
+    <li><a class="docs-link" href="https://litestream.io/reference/restore/">Command: restore</a></li>
+    <li><a class="docs-link" href="https://litestream.io/reference/status/">Command: status</a></li>
+    <li><a class="docs-link" href="https://litestream.io/reference/sync/">Command: sync</a></li>
+    <li><a class="docs-link" href="https://litestream.io/reference/info/">Command: info</a></li>
+    <li><a class="docs-link" href="https://litestream.io/reference/list/">Command: list</a></li>
+    <li><a class="docs-link" href="https://litestream.io/reference/reset/">Command: reset</a></li>
+    <li><a class="docs-link" href="https://litestream.io/reference/ipc/">IPC Endpoints</a></li>
+    <li><a class="docs-link" href="https://litestream.io/reference/register/">Command: register</a></li>
+    <li><a class="docs-link" href="https://litestream.io/reference/unregister/">Command: unregister</a></li>
+    <li><a class="docs-link" href="https://litestream.io/reference/start/">Command: start</a></li>
+    <li><a class="docs-link" href="https://litestream.io/reference/stop/">Command: stop</a></li>
+    <li><a class="docs-link" href="https://litestream.io/reference/version/">Command: version</a></li>
+    <li><a class="docs-link" href="https://litestream.io/reference/json-output/">JSON Output Reference</a></li>
+    <li><a class="docs-link" href="https://litestream.io/reference/wal/">Command: wal</a></li>
+    </ul>
+  
+			</nav>        
+		</div>
+		<nav class="docs-toc d-none d-xl-block col-xl-3" aria-label="Secondary navigation">
+			<div class="page-links">
+    <h3>On this page</h3>
+    <nav id="TableOfContents">
+  <ul>
+    <li><a href="#setup">Setup</a>
+      <ul>
+        <li><a href="#install-the-neon-cli">Install the Neon CLI</a></li>
+        <li><a href="#create-a-storage-bucket">Create a storage bucket</a></li>
+        <li><a href="#generate-s3-access-keys">Generate S3 access keys</a></li>
+        <li><a href="#find-your-storage-endpoint">Find your storage endpoint</a></li>
+      </ul>
+    </li>
+    <li><a href="#usage">Usage</a>
+      <ul>
+        <li><a href="#command-line-usage">Command line usage</a></li>
+        <li><a href="#configuration-file-usage">Configuration file usage</a></li>
+      </ul>
+    </li>
+    <li><a href="#auto-detection">Auto-Detection</a></li>
+    <li><a href="#manual-override">Manual Override</a></li>
+    <li><a href="#environment-variables">Environment Variables</a></li>
+    <li><a href="#branching">Branching</a></li>
+    <li><a href="#see-also">See Also</a></li>
+  </ul>
+</nav>
+  </div>
+
+		</nav>
+		<main class="docs-content col-lg-11 col-xl-9 mx-xl-auto">
+		<h1>Replicating to Neon Object Storage</h1>
+			<p class="lead"></p>
+			<p>This guide will show you how to use <a href="https://neon.com/docs/storage/overview">Neon Object Storage</a> as a
+database replica path for Litestream. Neon Object Storage provides an
+S3-compatible API that works with Litestream&rsquo;s S3 replica type. You will need a
+<a href="https://neon.com/">Neon</a> account and the <a href="https://neon.com/docs/cli">Neon CLI</a> to complete this guide.</p>
+<p><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.18">
+    v0.5.18
+</span>
+ Litestream automatically detects Neon storage
+endpoints and configures the required settings for you.</p>
+<p>Object storage is part of a Neon branch: each branch has its own storage
+endpoint and its own buckets, so the endpoint you use selects the branch that
+Litestream replicates to.</p>
+<h2 id="setup">Setup<a href="#setup" class="anchor" aria-hidden="true">#</a> </h2>
+<h3 id="install-the-neon-cli">Install the Neon CLI<a href="#install-the-neon-cli" class="anchor" aria-hidden="true">#</a> </h3>
+<p>If you haven&rsquo;t already, install the Neon CLI by following the <a href="https://neon.com/docs/cli/install">installation
+instructions</a>. Once installed, authenticate with your
+account:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-sh" data-lang="sh"><span class="line"><span class="cl">neon login
+</span></span></code></pre></div><h3 id="create-a-storage-bucket">Create a storage bucket<a href="#create-a-storage-bucket" class="anchor" aria-hidden="true">#</a> </h3>
+<p>Create a bucket on the branch you want to replicate to:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-sh" data-lang="sh"><span class="line"><span class="cl">neon buckets create BUCKETNAME --project-id PROJECT_ID --branch BRANCH
+</span></span></code></pre></div><p>Buckets are private by default. Litestream doesn&rsquo;t need public access, so keep
+the default.</p>
+<h3 id="generate-s3-access-keys">Generate S3 access keys<a href="#generate-s3-access-keys" class="anchor" aria-hidden="true">#</a> </h3>
+<p>Neon issues S3 access keys as branch-scoped credentials. Create one with read
+and write access to the branch&rsquo;s storage:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-sh" data-lang="sh"><span class="line"><span class="cl">neon credentials create --name litestream --scope storage:read --scope storage:write <span class="se">\
+</span></span></span><span class="line"><span class="cl"><span class="se"></span>  --project-id PROJECT_ID --branch BRANCH
+</span></span></code></pre></div><p>The credential&rsquo;s <code>token_id</code> (<code>nak_...</code>) is your <strong>Access Key ID</strong> and
+<code>s3_secret_access_key</code> is your <strong>Secret Access Key</strong>.</p>
+<h3 id="find-your-storage-endpoint">Find your storage endpoint<a href="#find-your-storage-endpoint" class="anchor" aria-hidden="true">#</a> </h3>
+<p>Your S3 endpoint is specific to your branch and looks like this:</p>
+<pre tabindex="0"><code>https://&lt;BRANCH_ID&gt;.storage.&lt;CELL&gt;.&lt;REGION&gt;.aws.neon.tech
+</code></pre><p>For example, <code>https://br-cool-darkness-a1b2c3d4.storage.c-6.us-east-2.aws.neon.tech</code>.</p>
+<p>To look it up, run <code>neon env pull --service object-storage</code>, which writes the
+endpoint to <code>AWS_ENDPOINT_URL_S3</code> in your <code>.env</code> file along with a set of
+access keys.</p>
+<p>Give Litestream the endpoint through the replica URL or the <code>endpoint:</code> config
+field shown below — not the <code>AWS_ENDPOINT_URL_S3</code> variable, which bypasses Neon
+auto-detection (see <a href="#environment-variables">Environment Variables</a>).</p>
+<h2 id="usage">Usage<a href="#usage" class="anchor" aria-hidden="true">#</a> </h2>
+<h3 id="command-line-usage">Command line usage<a href="#command-line-usage" class="anchor" aria-hidden="true">#</a> </h3>
+<p>You can replicate to Neon Object Storage from the command line by setting
+environment variables with your S3 access keys:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-sh" data-lang="sh"><span class="line"><span class="cl"><span class="nb">export</span> <span class="nv">AWS_ACCESS_KEY_ID</span><span class="o">=</span>your-access-key-id
+</span></span><span class="line"><span class="cl"><span class="nb">export</span> <span class="nv">AWS_SECRET_ACCESS_KEY</span><span class="o">=</span>your-secret-access-key
+</span></span></code></pre></div><p>Then specify your bucket as a subdomain of your branch&rsquo;s storage endpoint.
+Litestream splits the host into the bucket name, the endpoint, and the region:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-sh" data-lang="sh"><span class="line"><span class="cl">litestream replicate /path/to/db s3://BUCKETNAME.BRANCH_ID.storage.CELL.REGION.aws.neon.tech/db
+</span></span></code></pre></div><p>You can later restore your database from Neon Object Storage to a local <code>my.db</code>
+path:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-sh" data-lang="sh"><span class="line"><span class="cl">litestream restore -o my.db s3://BUCKETNAME.BRANCH_ID.storage.CELL.REGION.aws.neon.tech/db
+</span></span></code></pre></div><p>You can also pass the endpoint and region as query parameters. Always quote the
+URL in this form, because your shell interprets <code>?</code> and <code>&amp;</code>: in <code>zsh</code> the
+unquoted <code>?</code> fails glob expansion (<code>no matches found</code>), and in <code>sh</code>/<code>bash</code> the
+<code>&amp;</code> backgrounds Litestream with the URL truncated.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-sh" data-lang="sh"><span class="line"><span class="cl">litestream replicate /path/to/db <span class="s2">&#34;s3://BUCKETNAME/db?endpoint=BRANCH_ID.storage.CELL.REGION.aws.neon.tech&amp;region=REGION&#34;</span>
+</span></span></code></pre></div><h3 id="configuration-file-usage">Configuration file usage<a href="#configuration-file-usage" class="anchor" aria-hidden="true">#</a> </h3>
+<p>Litestream is typically run as a background service which uses a configuration
+file. You can configure a replica for your database using the <code>url</code> format:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-yaml" data-lang="yaml"><span class="line"><span class="cl"><span class="nt">access-key-id</span><span class="p">:</span><span class="w"> </span><span class="l">your-access-key-id</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="nt">secret-access-key</span><span class="p">:</span><span class="w"> </span><span class="l">your-secret-access-key</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="nt">dbs</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span>- <span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l">/path/to/local/db</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">replica</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">url</span><span class="p">:</span><span class="w"> </span><span class="l">s3://BUCKETNAME.BRANCH_ID.storage.CELL.REGION.aws.neon.tech/db</span><span class="w">
+</span></span></span></code></pre></div><p>Or you can expand your configuration into multiple fields (include <code>region</code>
+when setting <code>endpoint</code> explicitly, since region is only extracted from
+prefixed replica URLs):</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-yaml" data-lang="yaml"><span class="line"><span class="cl"><span class="nt">dbs</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span>- <span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l">/path/to/local/db</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">replica</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l">s3</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">bucket</span><span class="p">:</span><span class="w"> </span><span class="l">BUCKETNAME</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">path</span><span class="p">:</span><span class="w">   </span><span class="l">db</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">endpoint</span><span class="p">:</span><span class="w"> </span><span class="l">BRANCH_ID.storage.CELL.REGION.aws.neon.tech</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">region</span><span class="p">:</span><span class="w"> </span><span class="l">REGION</span><span class="w">
+</span></span></span></code></pre></div><p>You may also specify your credentials on a per-replica basis:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-yaml" data-lang="yaml"><span class="line"><span class="cl"><span class="nt">dbs</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span>- <span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l">/path/to/local/db</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">replica</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l">s3</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">bucket</span><span class="p">:</span><span class="w"> </span><span class="l">BUCKETNAME</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">path</span><span class="p">:</span><span class="w">   </span><span class="l">db</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">endpoint</span><span class="p">:</span><span class="w"> </span><span class="l">BRANCH_ID.storage.CELL.REGION.aws.neon.tech</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">region</span><span class="p">:</span><span class="w"> </span><span class="l">REGION</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">access-key-id</span><span class="p">:</span><span class="w"> </span><span class="l">your-access-key-id</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">secret-access-key</span><span class="p">:</span><span class="w"> </span><span class="l">your-secret-access-key</span><span class="w">
+</span></span></span></code></pre></div><h2 id="auto-detection">Auto-Detection<a href="#auto-detection" class="anchor" aria-hidden="true">#</a> </h2>
+<p>When Litestream detects a <code>*.storage.*.neon.tech</code> endpoint, it automatically
+applies the following settings:</p>
+<ul>
+<li><strong>Path-style addressing</strong> — Sets <code>force-path-style: true</code> as required by
+Neon Object Storage, which doesn&rsquo;t serve virtual-hosted bucket URLs</li>
+<li><strong>Payload signing</strong> — Enables <code>sign-payload: true</code> for request authentication</li>
+<li><strong>Region</strong> — Takes the region from the host when the bucket is prefixed to
+the branch endpoint in the replica URL (when passing <code>endpoint</code> explicitly,
+set <code>region</code> to the branch&rsquo;s region; otherwise requests default to <code>us-east-1</code>)</li>
+</ul>
+<p>These settings are applied automatically and ensure reliable replication and
+restore operations. You do not need to set them manually.</p>
+<h2 id="manual-override">Manual Override<a href="#manual-override" class="anchor" aria-hidden="true">#</a> </h2>
+<p>If you need to override the auto-detected settings, you can specify them
+explicitly in your configuration:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-yaml" data-lang="yaml"><span class="line"><span class="cl"><span class="nt">dbs</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span>- <span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l">/path/to/local/db</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">replica</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l">s3</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">bucket</span><span class="p">:</span><span class="w"> </span><span class="l">BUCKETNAME</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">path</span><span class="p">:</span><span class="w">   </span><span class="l">db</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">endpoint</span><span class="p">:</span><span class="w"> </span><span class="l">BRANCH_ID.storage.CELL.REGION.aws.neon.tech</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">region</span><span class="p">:</span><span class="w"> </span><span class="l">REGION</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">force-path-style</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">sign-payload</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="w">
+</span></span></span></code></pre></div><p>Keep <code>force-path-style: true</code>. With virtual-hosted URLs, requests fail with a
+TLS certificate error because Neon&rsquo;s certificate doesn&rsquo;t cover
+<code>BUCKETNAME.BRANCH_ID.storage...</code> hostnames.</p>
+<h2 id="environment-variables">Environment Variables<a href="#environment-variables" class="anchor" aria-hidden="true">#</a> </h2>
+<p>Litestream supports standard AWS environment variables for Neon S3
+credentials:</p>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>AWS_ACCESS_KEY_ID</code></td>
+<td>Your Neon credential&rsquo;s token ID (starts with <code>nak_</code>)</td>
+</tr>
+<tr>
+<td><code>AWS_SECRET_ACCESS_KEY</code></td>
+<td>Your Neon credential&rsquo;s S3 secret access key</td>
+</tr>
+</tbody>
+</table>
+<div class="alert alert-warning d-flex" role="alert">
+  <div class="flex-shrink-1 alert-icon">⚠️</div>
+  <div class="w-100"><strong>Do not set the endpoint with <code>AWS_ENDPOINT_URL_S3</code>.</strong> The AWS SDK honors it, but Litestream's own endpoint field stays empty, so <a href='#auto-detection'>Neon auto-detection</a> is skipped and requests use virtual-hosted URLs, which Neon doesn't support. Set the endpoint in the replica URL or the <code>endpoint:</code> field in your config file instead.</div>
+</div>
+<p>You can also use the Litestream-specific environment variables:</p>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>LITESTREAM_ACCESS_KEY_ID</code></td>
+<td>Your Neon credential&rsquo;s token ID (starts with <code>nak_</code>)</td>
+</tr>
+<tr>
+<td><code>LITESTREAM_SECRET_ACCESS_KEY</code></td>
+<td>Your Neon credential&rsquo;s S3 secret access key</td>
+</tr>
+</tbody>
+</table>
+<h2 id="branching">Branching<a href="#branching" class="anchor" aria-hidden="true">#</a> </h2>
+<p>When you create a child branch, it starts with a copy of its parent&rsquo;s buckets
+and objects. Running <code>litestream restore</code> against the child branch&rsquo;s storage
+endpoint reads the replica as it was when the branch was created, and writes on
+either branch stay isolated. This is a quick way to test a restore without
+touching your production replica.</p>
+<p>Credentials created on a parent branch also work on its child branches.</p>
+<h2 id="see-also">See Also<a href="#see-also" class="anchor" aria-hidden="true">#</a> </h2>
+<ul>
+<li><a href="/guides/s3-compatible">S3-Compatible Services</a> - Other S3-compatible providers</li>
+<li><a href="/docs/troubleshooting">Troubleshooting</a> - Common issues and solutions</li>
+<li><a href="/reference/config">Configuration Reference</a> - Complete configuration options</li>
+</ul>
+
+			<div class="docs-navigation d-flex justify-content-between">
+	
+	<a href="https://litestream.io/guides/supabase/">
+			<div class="card my-1">
+				<div class="card-body py-2">
+					&larr; Replicating to Supabase Storage
+				</div>
+			</div>
+		</a>
+	<a class="ml-auto" href="https://litestream.io/guides/gcs/">
+			<div class="card my-1">
+				<div class="card-body py-2">
+					Replicating to Google Cloud Storage &rarr;
+				</div>
+			</div>
+		</a>
+	</div>
+
+		</main>
+	</div>
+
+      </div>
+    </div>
+    
+    
+    <footer>
+</footer>
+    
+    <script src="https://litestream.io/main.f4006b8dd3163d19fa41adf9892089fe185101b404b96884ed2a22ec4e9cb0706759ecdb3f4520a1d37fc5ad7a90a8d90abfb30055a1ff67aefb5b2324355d12.js" integrity="sha512-9ABrjdMWPRn6Qa35iSCJ/hhRAbQEuWiE7Soi7E6csHBnWezbP0UgodN/xa16kKjZCr&#43;zAFWh/2eu&#43;1sjJDVdEg==" crossorigin="anonymous" defer></script>
+  <script src="https://litestream.io/index.min.19b060775b81d529b412c7b248b24e170df0383320e39ecd4060c044649d8788c0c50d6c49f1c72487c390db6c2517c2b1ae98efe48b0bbac43b05aab16831af.js" integrity="sha512-GbBgd1uB1Sm0EseySLJOFw3wODMg457NQGDARGSdh4jAxQ1sSfHHJIfDkNtsJRfCsa6Y7&#43;SLC7rEOwWqsWgxrw==" crossorigin="anonymous" defer></script>
+
+  </body>
+</html>
