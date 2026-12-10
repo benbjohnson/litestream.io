@@ -320,6 +320,26 @@ using the <a href="https://litestream.io/reference/mcp/">MCP server</a>, MCP too
 config file before reading it. Any references to <code>$VAR</code> or <code>${VAR}</code> formatted
 variables will be replaced with their environment variable values. If no value
 is set then it will be replaced with an empty string.</p>
+<p><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.20">
+    v0.5.20
+</span>
+ You can also provide a fallback value using the
+POSIX-style <code>${VAR:-default}</code> syntax. When <code>VAR</code> is unset or empty, Litestream
+substitutes the literal <code>default</code> value (which may contain colons, such as URLs
+or <code>host:port</code> addresses):</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-yaml" data-lang="yaml"><span class="line"><span class="cl"><span class="nt">addr</span><span class="p">:</span><span class="w"> </span><span class="l">${LITESTREAM_ADDR:-127.0.0.1:9090}</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="nt">dbs</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span>- <span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l">/var/lib/db</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">replica</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l">s3</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">bucket</span><span class="p">:</span><span class="w"> </span><span class="l">${LITESTREAM_BUCKET:-my-dev-bucket}</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">endpoint</span><span class="p">:</span><span class="w"> </span><span class="l">${LITESTREAM_ENDPOINT:-http://localhost:9000}</span><span class="w">
+</span></span></span></code></pre></div><p>Expansion is single-pass and ends at the first closing brace (<code>}</code>). Nested
+expressions (such as <code>${A:-${B}}</code>) and other shell operators (<code>${VAR-default}</code>,
+<code>${VAR:+alt}</code>) are not supported and do not produce an error: <code>${VAR-default}</code>
+and <code>${VAR:+alt}</code> silently expand to an empty string, and <code>${A:-${B}}</code> stops at
+the first <code>}</code>, leaving a literal <code>${B}</code> or trailing <code>}</code>.</p>
 <p>This can cause issues if you have a value in a configuration file which has a
 dollar sign followed by characters—for example, a password. In this case, you
 can set the <code>-no-expand-env</code> flag on any <code>litestream</code> command to disable
