@@ -77,7 +77,9 @@ dbs:
 
 Expansion is single-pass and ends at the first closing brace (`}`). Nested
 expressions (such as `${A:-${B}}`) and other shell operators (`${VAR-default}`,
-`${VAR:+alt}`) are not supported.
+`${VAR:+alt}`) are not supported and do not produce an error: `${VAR-default}`
+and `${VAR:+alt}` silently expand to an empty string, and `${A:-${B}}` stops at
+the first `}`, leaving a literal `${B}` or trailing `}`.
 
 This can cause issues if you have a value in a configuration file which has a
 dollar sign followed by characters—for example, a password. In this case, you
