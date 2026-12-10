@@ -88,13 +88,14 @@ expansion.
 
 {{< since version="0.5.7" >}} Litestream automatically sets `$PID` during config
 file parsing, expanding to the current process ID. This is useful for creating
-unique replica paths when running multiple Litestream instances on the same host:
+unique replica paths when running multiple Litestream instances for separate
+databases on the same host:
 
 ```yaml
 dbs:
   - path: /data/myapp.db
-    replicas:
-      - url: file:///tmp/replicas/$PID/myapp
+    replica:
+      url: file:///tmp/replicas/$PID/myapp
 ```
 
 ### Environment Variables
@@ -1633,8 +1634,30 @@ dbs:
       url: s3://myawsbucket/db
 ```
 
-If you need multiple backup destinations, consider using your cloud provider's
-cross-region replication features or multiple Litestream instances.
+{{< alert icon="⚠️" text="Only <strong>one</strong> Litestream instance should replicate a given live SQLite database at a time—even when each instance uses a separate <code>meta-path</code> and replica destination." >}}
+
+Running multiple Litestream processes against the same live SQLite database is
+**not supported** and can compromise WAL checkpointing and backup continuity:
+
+- **Blocked checkpoints, WAL growth, and writer stalls:** Each Litestream
+  instance holds a long-running SQLite read transaction to prevent other
+  processes from checkpointing WAL frames before they are replicated. When one
+  instance releases its read lock to checkpoint, the second instance's open read
+  transaction still pins the WAL, preventing `PASSIVE` checkpoints from
+  advancing, causing forced `TRUNCATE` checkpoints to contend or fail with
+  `SQLITE_BUSY`, and stalling application writes under load.
+- **Forced snapshot fallbacks:** Isolating `meta-path` only separates
+  Litestream's local metadata directory—not the shared SQLite `-wal` file or its
+  lock state. If one instance checkpoints or resets the WAL while another is
+  between read locks, the other instance observes a changed WAL salt/offset and
+  falls back to taking a full snapshot instead of incremental WAL replication.
+
+If you need multiple backup destinations (for example, both a local NAS and
+S3-compatible object storage), run a single Litestream instance for the
+database and mirror the replica storage downstream—using your storage
+provider's cross-region replication or a periodic sync tool (such as `rclone`
+or `aws s3 sync`) from the primary replica destination to the secondary
+destination.
 
 
 ### Retention period
