@@ -580,6 +580,8 @@ dbs:
   replica as it existed when the branch was created, and writes on either
   branch stay isolated
 
+See the [Neon Object Storage Guide](/guides/neon/) for detailed setup instructions.
+
 ### Filebase
 
 [Filebase](https://filebase.com/) provides S3-compatible access to decentralized
