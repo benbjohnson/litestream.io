@@ -231,6 +231,7 @@ Automatic Provider Detection New in v0.5.0: Litestream automatically detects S3-
         <li><a href="#supabase-storage">Supabase Storage</a></li>
         <li><a href="#neon-object-storage">Neon Object Storage</a></li>
         <li><a href="#filebase">Filebase</a></li>
+        <li><a href="#hippius">Hippius</a></li>
       </ul>
     </li>
     <li><a href="#provider-compatibility-matrix">Provider Compatibility Matrix</a></li>
@@ -922,6 +923,29 @@ storage networks including IPFS and Sia.</p>
 <li>Rate limit of 100 requests per second</li>
 <li>Provides decentralized storage with IPFS pinning</li>
 </ul>
+<h3 id="hippius">Hippius<a href="#hippius" class="anchor" aria-hidden="true">#</a> </h3>
+<p><a href="https://hippius.com/">Hippius</a> provides S3-compatible object storage on a
+decentralized storage network.</p>
+<p><strong>Configuration:</strong></p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-yaml" data-lang="yaml"><span class="line"><span class="cl"><span class="nt">dbs</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span>- <span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l">/path/to/db</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">replica</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l">s3</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">bucket</span><span class="p">:</span><span class="w"> </span><span class="l">mybucket</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l">db</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">endpoint</span><span class="p">:</span><span class="w"> </span><span class="l">s3.hippius.com</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">region</span><span class="p">:</span><span class="w"> </span><span class="l">decentralized</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">access-key-id</span><span class="p">:</span><span class="w"> </span><span class="l">${HIPPIUS_ACCESS_KEY}</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">secret-access-key</span><span class="p">:</span><span class="w"> </span><span class="l">${HIPPIUS_SECRET_KEY}</span><span class="w">
+</span></span></span></code></pre></div><p><strong>Notes:</strong></p>
+<ul>
+<li>Single global endpoint: <code>s3.hippius.com</code></li>
+<li>Region is <code>decentralized</code></li>
+<li>Only supports path-style URLs, which Litestream uses automatically when an
+<code>endpoint</code> is set</li>
+<li>Create access keys under <strong>Object Storage</strong> in the
+<a href="https://docs.hippius.com/use/console/s3">Hippius console</a></li>
+</ul>
 <h2 id="provider-compatibility-matrix">Provider Compatibility Matrix<a href="#provider-compatibility-matrix" class="anchor" aria-hidden="true">#</a> </h2>
 <p>The following table summarizes configuration requirements for each provider.
 Providers marked with ✓ in the &ldquo;Auto-detected&rdquo; column have their settings
@@ -1041,6 +1065,13 @@ automatically configured in Litestream v0.5.0+ based on the endpoint URL.</p>
 <td><code>us-east-1</code></td>
 <td>Auto</td>
 <td>✓</td>
+</tr>
+<tr>
+<td>Hippius</td>
+<td>Yes</td>
+<td>Optional</td>
+<td>No</td>
+<td>—</td>
 </tr>
 </tbody>
 </table>
