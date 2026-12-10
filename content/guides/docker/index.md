@@ -246,9 +246,13 @@ filesystem, where lock coordination cannot work correctly.
 1. **Use local storage**: Always store SQLite databases on local volumes—either
    named volumes or locally-attached block storage.
 
-2. **Single writer**: Ensure only one process writes to the database at a time.
-   Litestream coordinates with your application through SQLite's locking, but
-   only one Litestream instance should replicate a given database.
+2. **Single writer and single Litestream instance**: Ensure only one process
+   writes to the database at a time. Litestream coordinates with your
+   application through SQLite's locking, and only one Litestream instance
+   should replicate a given database—even with separate `meta-path` or replica
+   destinations (see
+   [Configuration Reference](/reference/config#multiple-replicas-removed-in-v050)
+   for why and how to mirror backups to multiple destinations).
 
 3. **Set busy_timeout**: Configure your application with
    `PRAGMA busy_timeout = 5000;` to handle brief lock contention during
