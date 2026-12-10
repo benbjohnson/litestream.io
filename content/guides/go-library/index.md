@@ -329,6 +329,31 @@ replica := litestream.NewReplicaWithClient(db, client)
 replica.SyncInterval = 1 * time.Second  // How often to sync to replica
 ```
 
+### Restore options
+
+Initialize `RestoreOptions` with `litestream.NewRestoreOptions()` to apply
+defaults (`DefaultRestoreParallelism`, `DefaultFollowInterval` of `1s`, and
+`DefaultFollowLockTimeout` of `5s`):
+
+```go
+opt := litestream.NewRestoreOptions()
+opt.OutputPath = "/path/to/read-replica.db"
+opt.Follow = true
+opt.FollowInterval = 1 * time.Second
+opt.FollowLockTimeout = 5 * time.Second // Defaults to DefaultFollowLockTimeout (5s)
+
+if err := replica.Restore(ctx, opt); err != nil {
+    log.Fatal(err)
+}
+```
+
+{{< since version="0.5.20" >}} `RestoreOptions.FollowLockTimeout` controls how
+long follow mode waits to acquire SQLite's exclusive database lock before
+returning an error. If zero or negative, it defaults to
+`litestream.DefaultFollowLockTimeout` (`5 * time.Second`). See the
+[`litestream restore` follow mode reference](/reference/restore#follow-mode) for
+journal-mode and reader configuration requirements.
+
 ### S3 TLS configuration
 
 {{< since version="0.5.19" >}} For S3-compatible endpoints using private CAs,
