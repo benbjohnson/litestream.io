@@ -38,6 +38,11 @@ You can later restore your database from the file replica to a new location:
 litestream restore -o /path/to/restored.db file:///path/to/replica
 ```
 
+{{< since version="0.5.20" >}} On Windows, specify a drive letter after three
+slashes so `file:///C:/backups/db` maps to `C:\backups\db` (and `file:///C:`
+maps to `C:\`). Drive-relative paths such as `file:///C:backups` are not
+rewritten.
+
 
 ### Configuration file usage
 

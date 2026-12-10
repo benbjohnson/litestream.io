@@ -129,6 +129,14 @@ can override that with the `-config` flag.
 All logging messages will go to the terminal window when running from the
 command line and the Event Log is not used.
 
+{{< since version="0.5.20" >}} When using local `file://` replica URLs on
+Windows, include the drive letter after three slashes (`file:///C:/backups/db`
+refers to `C:\backups\db`):
+
+```powershell
+litestream replicate C:\data\app.db file:///C:/backups/app
+```
+
 
 ## See Also
 

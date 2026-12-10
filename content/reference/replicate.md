@@ -33,6 +33,13 @@ standard input instead of a file on disk. See
 [Reading from standard input]({{< ref "config#reading-from-standard-input" >}})
 for examples.
 
+{{< since version="0.5.20" >}} `litestream replicate` fails immediately at
+startup if a configured database `path` (or command-line `DB_PATH`) points to an
+existing directory (`database path is a directory, not a SQLite database file`).
+To replicate all SQLite databases inside a directory, use the `dir:` setting
+described in [Directory Replication](/guides/directory). A file path that does
+not exist yet is still accepted.
+
 ### Replicate a single file (Command-line mode)
 
 This command format sets up replication for a single database file `DB_PATH`
