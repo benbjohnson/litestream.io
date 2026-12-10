@@ -59,6 +59,28 @@ config file before reading it. Any references to `$VAR` or `${VAR}` formatted
 variables will be replaced with their environment variable values. If no value
 is set then it will be replaced with an empty string.
 
+{{< since version="0.5.20" >}} You can also provide a fallback value using the
+POSIX-style `${VAR:-default}` syntax. When `VAR` is unset or empty, Litestream
+substitutes the literal `default` value (which may contain colons, such as URLs
+or `host:port` addresses):
+
+```yaml
+addr: ${LITESTREAM_ADDR:-127.0.0.1:9090}
+
+dbs:
+  - path: /var/lib/db
+    replica:
+      type: s3
+      bucket: ${LITESTREAM_BUCKET:-my-dev-bucket}
+      endpoint: ${LITESTREAM_ENDPOINT:-http://localhost:9000}
+```
+
+Expansion is single-pass and ends at the first closing brace (`}`). Nested
+expressions (such as `${A:-${B}}`) and other shell operators (`${VAR-default}`,
+`${VAR:+alt}`) are not supported and do not produce an error: `${VAR-default}`
+and `${VAR:+alt}` silently expand to an empty string, and `${A:-${B}}` stops at
+the first `}`, leaving a literal `${B}` or trailing `}`.
+
 This can cause issues if you have a value in a configuration file which has a
 dollar sign followed by characters—for example, a password. In this case, you
 can set the `-no-expand-env` flag on any `litestream` command to disable
