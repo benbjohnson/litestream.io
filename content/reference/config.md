@@ -1617,18 +1617,18 @@ dbs:
 Running multiple Litestream processes against the same live SQLite database is
 **not supported** and can compromise WAL checkpointing and backup continuity:
 
-- **Blocked checkpoints and WAL growth:** Each Litestream instance holds a
-  long-running SQLite read transaction to prevent other processes from
-  checkpointing WAL frames before they are replicated. When one instance
-  releases its read lock to checkpoint, the second instance's open read
+- **Blocked checkpoints, WAL growth, and writer stalls:** Each Litestream
+  instance holds a long-running SQLite read transaction to prevent other
+  processes from checkpointing WAL frames before they are replicated. When one
+  instance releases its read lock to checkpoint, the second instance's open read
   transaction still pins the WAL, preventing `PASSIVE` checkpoints from
-  advancing and causing forced `TRUNCATE` checkpoints to contend or fail with
-  `SQLITE_BUSY`.
-- **Broken WAL continuity:** Isolating `meta-path` only separates Litestream's
-  local metadata directory—not the shared SQLite `-wal` file or its lock state.
-  If one instance checkpoints or resets the WAL while another is between read
-  locks, the other instance observes a changed WAL salt/offset and loses
-  incremental continuity.
+  advancing, causing forced `TRUNCATE` checkpoints to contend or fail with
+  `SQLITE_BUSY`, and stalling application writes under load.
+- **Forced snapshot fallbacks:** Isolating `meta-path` only separates
+  Litestream's local metadata directory—not the shared SQLite `-wal` file or its
+  lock state. If one instance checkpoints or resets the WAL while another is
+  between read locks, the other instance observes a changed WAL salt/offset and
+  falls back to taking a full snapshot instead of incremental WAL replication.
 
 If you need multiple backup destinations (for example, both a local NAS and
 S3-compatible object storage), run a single Litestream instance for the

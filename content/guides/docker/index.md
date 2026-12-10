@@ -251,7 +251,7 @@ filesystem, where lock coordination cannot work correctly.
    application through SQLite's locking, and only one Litestream instance
    should replicate a given database—even with separate `meta-path` or replica
    destinations (see
-   [Configuration Reference](/reference/config#multiple-replicas-removed-in-v050)
+   [Configuration Reference](/reference/config#legacy-multiple-replicas)
    for why and how to mirror backups to multiple destinations).
 
 3. **Set busy_timeout**: Configure your application with
