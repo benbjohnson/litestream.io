@@ -75,6 +75,8 @@ litestream restore [arguments] REPLICA_URL
     The restored database should only be opened in read-only mode.
     Exits with an error if applying updates fails or database locks
     cannot be acquired within -follow-lock-timeout.
+    Keep read transactions short and use DELETE journal mode on the replica.
+    WAL connections can retain locks until closed, even between queries.
     Incompatible with -txid and -timestamp.
 
 -follow-interval DURATION
@@ -83,7 +85,6 @@ litestream restore [arguments] REPLICA_URL
 
 -follow-lock-timeout DURATION
     Maximum wait for SQLite database locks in follow mode.
-    Must be a positive duration.
     Defaults to 5s.
 
 -dry-run
@@ -375,9 +376,9 @@ enabling read-only database replicas that stay in sync with the primary.
 Follow mode runs until stopped with `Ctrl+C` (SIGINT) or until an unrecoverable
 error occurs. The polling interval can be adjusted with `-follow-interval`
 (default: `1s`), and the maximum time spent waiting for SQLite's exclusive
-database lock (`PENDING` to `SHARED`) can be adjusted with
-`-follow-lock-timeout` {{< since version="0.5.20" >}} (default: `5s`; must be a
-positive duration).
+database lock (the `PENDING` byte followed by the `SHARED` byte range) can be
+adjusted with `-follow-lock-timeout` {{< since version="0.5.20" >}} (default:
+`5s`; must be a positive duration).
 
 The `-f` flag is incompatible with `-txid` and `-timestamp` because follow mode
 is designed to continuously track the latest state rather than restore to a
@@ -398,8 +399,10 @@ configure read-only consumers as follows:
 - **Keep read transactions short:** Long-running queries hold a `SHARED` lock
   that blocks LTX application until the transaction finishes.
 - **Set `busy_timeout`:** Configure a reasonable `busy_timeout` (for example,
-  `PRAGMA busy_timeout = 5000;` or `?_busy_timeout=5000`) so readers wait out
-  brief exclusive locks during LTX applies instead of failing immediately.
+  `PRAGMA busy_timeout = 5000;`, or your driver's DSN parameter such as
+  `?_pragma=busy_timeout(5000)` for `modernc.org/sqlite` or
+  `?_busy_timeout=5000` for `mattn/go-sqlite3`) so readers wait out brief
+  exclusive locks during LTX applies instead of failing immediately.
 - **Do not switch the follower to `WAL` mode:** SQLite `WAL` connections retain
   `SHARED` locks until closed—even between queries—which prevents follow mode
   from acquiring an exclusive lock and triggers `-follow-lock-timeout` errors.
@@ -425,6 +428,10 @@ ExecStart=/usr/bin/litestream restore -f -follow-lock-timeout 10s -o /var/lib/re
 Restart=on-failure
 RestartSec=2s
 ```
+
+Note that `Restart=on-failure` will also retry permanent startup errors (such
+as a missing `-txid` file or a non-empty `-wal` file), so rely on your
+supervisor's start-rate limits or monitor repeated restart failures.
 
 ### Crash Recovery
 
