@@ -257,6 +257,7 @@ Part Size: The size of each chunk uploaded to S3 Concurrency: The number of part
         <li><a href="#how-it-works">How It Works</a></li>
         <li><a href="#lock-file-format">Lock File Format</a></li>
         <li><a href="#failover-behavior">Failover Behavior</a></li>
+        <li><a href="#standalone-s3lease-runner">Standalone <code>s3lease</code> Runner</a></li>
         <li><a href="#requirements">Requirements</a></li>
       </ul>
     </li>
@@ -624,12 +625,83 @@ a <code>412 Precondition Failed</code> response and the instance waits.</p>
 <p>When the active instance stops (crash, shutdown, or network partition), the
 lease expires and a standby instance acquires it automatically. The failover
 time depends on the lease duration.</p>
+<h3 id="standalone-s3lease-runner">Standalone <code>s3lease</code> Runner<a href="#standalone-s3lease-runner" class="anchor" aria-hidden="true">#</a> </h3>
+<p><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.20">
+    v0.5.20
+</span>
+ You can also use S3 distributed leasing from the
+command line without writing Go code by running the standalone <code>s3lease</code>
+supervisory wrapper (<code>cmd/s3lease</code> in the Litestream repository). <code>s3lease</code>
+acquires the S3 lease, starts your command, renews the lease in the background,
+and releases the lease when the child exits (exiting with the child&rsquo;s exit
+code). On a termination signal, <code>s3lease</code> forwards the first signal to the child
+and waits for it to exit; a second signal or a lease renewal failure kills the
+child process group.</p>
+<p>Install <code>s3lease</code> from source (requires Go 1.26+):</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-sh" data-lang="sh"><span class="line"><span class="cl">go install github.com/benbjohnson/litestream/cmd/s3lease@latest
+</span></span></code></pre></div><p>Run a command while holding an S3 lease:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-sh" data-lang="sh"><span class="line"><span class="cl">s3lease -url s3://my-bucket/db litestream replicate -config /etc/litestream.yml
+</span></span></code></pre></div><p>For S3-compatible endpoints, pass endpoint options as query parameters in <code>-url</code>
+(for example,
+<code>s3://my-bucket/db?endpoint=https://s3.example.com&amp;force-path-style=true</code>) or
+set <code>LITESTREAM_S3_ENDPOINT</code>. Note that <code>litestream replicate</code> still reads its
+own <code>endpoint</code> setting from its configuration file.</p>
+<p>Available flags:</p>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-url URL</code></td>
+<td><em>(required)</em></td>
+<td>S3 replica URL (<code>s3://...</code>) used as the lease location; stores <code>lock.json</code> under the URL path</td>
+</tr>
+<tr>
+<td><code>-ttl DURATION</code></td>
+<td><code>30s</code></td>
+<td>Lease time-to-live (must be greater than <code>0</code>)</td>
+</tr>
+<tr>
+<td><code>-heartbeat DURATION</code></td>
+<td>half of <code>-ttl</code></td>
+<td>Lease renewal interval (must be greater than <code>0</code> and less than <code>-ttl</code>)</td>
+</tr>
+<tr>
+<td><code>-acquire-timeout DURATION</code></td>
+<td><code>0</code></td>
+<td>Maximum time to wait for the lease (<code>0</code> waits indefinitely)</td>
+</tr>
+<tr>
+<td><code>-retry-interval DURATION</code></td>
+<td><code>1s</code></td>
+<td>Delay between lease acquisition attempts (must be greater than <code>0</code>)</td>
+</tr>
+<tr>
+<td><code>-owner NAME</code></td>
+<td><code>hostname:pid</code></td>
+<td>Lease owner identifier written to <code>lock.json</code></td>
+</tr>
+</tbody>
+</table>
+<div class="alert alert-warning d-flex" role="alert">
+  <div class="flex-shrink-1 alert-icon">⚠️</div>
+  <div class="w-100"><code>s3lease</code> provides best-effort process supervision, not storage-enforced fencing. Supervisor suspension or <code>SIGKILL</code>, escaped descendant processes, or in-flight uploads during lease renewal loss can still overlap after the lease expires.</div>
+</div>
 <h3 id="requirements">Requirements<a href="#requirements" class="anchor" aria-hidden="true">#</a> </h3>
-<p>Distributed leasing requires an S3 provider that supports conditional writes.
-AWS S3 supports this natively. Check your provider&rsquo;s documentation for
-<code>If-Match</code>/<code>If-None-Match</code> header support.</p>
-<p>This feature is currently available through the Go library API. See the
-<a href="/guides/go-library">Go library guide</a> for programmatic usage.</p>
+<p>Distributed leasing requires an S3 provider that enforces conditional writes
+<strong>and</strong> conditional deletes (<code>If-Match</code> and <code>If-None-Match</code> on <code>PUT</code>, and
+<code>If-Match</code> on <code>DELETE</code>). AWS S3 supports both natively. Check your provider&rsquo;s
+documentation before relying on leasing in production—providers that ignore
+<code>If-Match</code> on <code>DELETE</code> can allow a holder whose lease expired to delete a newer
+owner&rsquo;s <code>lock.json</code> on exit.</p>
+<p>Distributed leasing is available both through the standalone <code>s3lease</code> runner
+above and programmatically through the Go library API (see the
+<a href="/guides/go-library">Go library guide</a>).</p>
 <h2 id="see-also">See Also<a href="#see-also" class="anchor" aria-hidden="true">#</a> </h2>
 <ul>
 <li><a href="/guides/s3">Replicating to Amazon S3</a> - Basic S3 setup guide</li>
