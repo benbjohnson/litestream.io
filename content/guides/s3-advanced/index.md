@@ -415,14 +415,60 @@ When the active instance stops (crash, shutdown, or network partition), the
 lease expires and a standby instance acquires it automatically. The failover
 time depends on the lease duration.
 
+### Standalone `s3lease` Runner
+
+{{< since version="0.5.20" >}} You can also use S3 distributed leasing from the
+command line without writing Go code by running the standalone `s3lease`
+supervisory wrapper (`cmd/s3lease` in the Litestream repository). `s3lease`
+acquires the S3 lease, starts your command, renews the lease in the background,
+and releases the lease when the child exits (exiting with the child's exit
+code). On a termination signal, `s3lease` forwards the first signal to the child
+and waits for it to exit; a second signal or a lease renewal failure kills the
+child process group.
+
+Install `s3lease` from source (requires Go 1.26+):
+
+```sh
+go install github.com/benbjohnson/litestream/cmd/s3lease@latest
+```
+
+Run a command while holding an S3 lease:
+
+```sh
+s3lease -url s3://my-bucket/db litestream replicate -config /etc/litestream.yml
+```
+
+For S3-compatible endpoints, pass endpoint options as query parameters in `-url`
+(for example,
+`s3://my-bucket/db?endpoint=https://s3.example.com&force-path-style=true`) or
+set `LITESTREAM_S3_ENDPOINT`. Note that `litestream replicate` still reads its
+own `endpoint` setting from its configuration file.
+
+Available flags:
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `-url URL` | *(required)* | S3 replica URL (`s3://...`) used as the lease location; stores `lock.json` under the URL path |
+| `-ttl DURATION` | `30s` | Lease time-to-live (must be greater than `0`) |
+| `-heartbeat DURATION` | half of `-ttl` | Lease renewal interval (must be greater than `0` and less than `-ttl`) |
+| `-acquire-timeout DURATION` | `0` | Maximum time to wait for the lease (`0` waits indefinitely) |
+| `-retry-interval DURATION` | `1s` | Delay between lease acquisition attempts (must be greater than `0`) |
+| `-owner NAME` | `hostname:pid` | Lease owner identifier written to `lock.json` |
+
+{{< alert icon="⚠️" text="<code>s3lease</code> provides best-effort process supervision, not storage-enforced fencing. Supervisor suspension or <code>SIGKILL</code>, escaped descendant processes, or in-flight uploads during lease renewal loss can still overlap after the lease expires." >}}
+
 ### Requirements
 
-Distributed leasing requires an S3 provider that supports conditional writes.
-AWS S3 supports this natively. Check your provider's documentation for
-`If-Match`/`If-None-Match` header support.
+Distributed leasing requires an S3 provider that enforces conditional writes
+**and** conditional deletes (`If-Match` and `If-None-Match` on `PUT`, and
+`If-Match` on `DELETE`). AWS S3 supports both natively. Check your provider's
+documentation before relying on leasing in production—providers that ignore
+`If-Match` on `DELETE` can allow a holder whose lease expired to delete a newer
+owner's `lock.json` on exit.
 
-This feature is currently available through the Go library API. See the
-[Go library guide](/guides/go-library) for programmatic usage.
+Distributed leasing is available both through the standalone `s3lease` runner
+above and programmatically through the Go library API (see the
+[Go library guide](/guides/go-library)).
 
 
 ## See Also
