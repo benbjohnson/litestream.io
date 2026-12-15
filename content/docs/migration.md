@@ -130,7 +130,7 @@ full retention model.
 
 ```yaml
 # Add MCP support (disabled by default)
-mcp-addr: ":3001"
+mcp-addr: "127.0.0.1:3001"
 
 # Override global snapshot configuration (defaults: interval=24h, retention=24h)
 snapshot:
@@ -766,7 +766,7 @@ levels:
 exec: "myapp -config /etc/myapp.conf"
 
 # Enable MCP server
-mcp-addr: ":3001"
+mcp-addr: "127.0.0.1:3001"
 
 dbs:
   - path: /var/lib/app.db
