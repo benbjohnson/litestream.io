@@ -179,6 +179,7 @@
     <li><a class="docs-link" href="https://litestream.io/reference/vfs/">VFS Extension</a></li>
     <li><a class="docs-link" href="https://litestream.io/reference/metrics/">Prometheus Metrics</a></li>
     <li><a class="docs-link" href="https://litestream.io/reference/databases/">Command: databases</a></li>
+    <li><a class="docs-link" href="https://litestream.io/reference/doctor/">Command: doctor</a></li>
     <li><a class="docs-link" href="https://litestream.io/reference/mcp/">MCP Server</a></li>
     <li><a class="docs-link" href="https://litestream.io/reference/replicate/">Command: replicate</a></li>
     <li><a class="docs-link" href="https://litestream.io/reference/ltx/">Command: ltx</a></li>
@@ -321,6 +322,7 @@
 <li>Check indentation (use spaces, not tabs)</li>
 <li>Ensure proper nesting of configuration sections</li>
 <li>Validate string values are properly quoted when containing special characters</li>
+<li>Run <a href="https://litestream.io/reference/doctor/"><code>litestream doctor</code></a> (v0.5.21+) to detect unrecognized or duplicate YAML keys, legacy <code>LITESTREAM_*</code> credential variables, and S3 region configuration issues</li>
 </ul>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-yaml" data-lang="yaml"><span class="line"><span class="cl"><span class="c"># ❌ Invalid - mixed tabs and spaces</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="nt">dbs</span><span class="p">:</span><span class="w">
@@ -548,6 +550,10 @@ This is the simplest way to pass credentials without embedding them in files:</p
 <p><strong>Error</strong>: <code>NoCredentialsProviders</code> or <code>access denied</code></p>
 <p><strong>Solution</strong>:</p>
 <ol>
+<li>
+<p>Run <a href="https://litestream.io/reference/doctor/"><code>litestream doctor -check-s3</code></a> (v0.5.21+) to verify S3 region configuration, bucket region mismatches, and live <code>ListObjectsV2</code> access:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">litestream doctor -config /etc/litestream.yml -check-s3
+</span></span></code></pre></div></li>
 <li>
 <p>Verify AWS credentials are properly configured:</p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl"><span class="c1"># Check AWS credentials</span>
@@ -1441,7 +1447,7 @@ forcing a fresh snapshot.</p>
 </footer>
     
     <script src="https://litestream.io/main.f4006b8dd3163d19fa41adf9892089fe185101b404b96884ed2a22ec4e9cb0706759ecdb3f4520a1d37fc5ad7a90a8d90abfb30055a1ff67aefb5b2324355d12.js" integrity="sha512-9ABrjdMWPRn6Qa35iSCJ/hhRAbQEuWiE7Soi7E6csHBnWezbP0UgodN/xa16kKjZCr&#43;zAFWh/2eu&#43;1sjJDVdEg==" crossorigin="anonymous" defer></script>
-  <script src="https://litestream.io/index.min.d35b843968d55890b7c39ba8e091ab3420f83e8f5fb69657f94b68deb282e779a18e82576e3fd1be3d19ce50fdc50e6e484e78fc340c20c3080f40e80eb32ed1.js" integrity="sha512-01uEOWjVWJC3w5uo4JGrNCD4Po9ftpZX&#43;Uto3rKC53mhjoJXbj/Rvj0ZzlD9xQ5uSE54/DQMIMMID0DoDrMu0Q==" crossorigin="anonymous" defer></script>
+  <script src="https://litestream.io/index.min.22f5e88e184a885065780552187419cac4530571af2c828bec64f0bdb24c84ae8e04694dfe458306f36d92e6f218fcb384e39b21a054c1cbc2ba6deed2b390bf.js" integrity="sha512-IvXojhhKiFBleAVSGHQZysRTBXGvLIKL7GTwvbJMhK6OBGlN/kWDBvNtkubyGPyzhOObIaBUwcvCum3u0rOQvw==" crossorigin="anonymous" defer></script>
 
   </body>
 </html>

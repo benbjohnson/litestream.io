@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="en-US">
+  <head>
+  <meta charset="utf-8">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+  
+  <link rel="stylesheet" href="/main.7ad5f274d1cdd5bd233cfc14b9bb0307a473cc777382194184689da7e5e6508364ed37e25e1aa0a95cd67bdc14c4b434d22e8e3c0b146e61a65aba7651e3b4f2.css" integrity="sha512-etXydNHN1b0jPPwUubsDB6RzzHdzghlBhGidp&#43;XmUINk7TfiXhqgqVzWe9wUxLQ00i6OPAsUbmGmWrp2UeO08g==" crossorigin="anonymous">
+<noscript><style>img.lazyload { display: none; }</style></noscript>
+
+<link rel="preconnect" href="https://fonts.gstatic.com">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,300;0,400;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet">
+
+  <meta name="robots" content="index, follow">
+  <meta name="googlebot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
+  <meta name="bingbot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
+  <title>Command: doctor - Litestream</title>
+<meta name="description" content="Litestream replicates SQLite databases in real-time to S3.">
+<link rel="canonical" href="https://litestream.io/reference/doctor/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://litestream.io/images/twitter-image.png">
+<meta name="twitter:title" content="Command: doctor">
+<meta name="twitter:description" content="v0.5.21 The doctor command inspects a Litestream configuration file for S3 region configuration risks, unrecognized or duplicate YAML keys, and legacy LITESTREAM_* credential environment variables. With -check-s3, it also queries S3 live to verify bucket regions and list access. With -fix, it can atomically pin discovered regions directly in your configuration file.
+Usage litestream doctor [arguments] Arguments -config PATH Specifies the configuration file. Use &#34;-&#34; to read from standard input.">
+<meta name="twitter:site" content="@litestreamio">
+<meta name="twitter:creator" content="@benbjohnson">
+
+<meta name="twitter:site" content="@litestreamio">
+<meta name="twitter:creator" content="@benbjohnson">
+
+<script type="application/ld+json">
+{
+  "@context": "http://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [{
+        "@type": "ListItem",
+        "position":  1 ,
+        "name": "Home",
+        "item": "https:\/\/litestream.io\/"
+    },{
+        "@type": "ListItem",
+        "position":  2 ,
+        "name": "Reference",
+        "item": "https:\/\/litestream.io\/reference\/"
+    },{
+        "@type": "ListItem",
+        "position":  3 ,
+        "name": "Doctor",
+        "item": "https:\/\/litestream.io\/reference\/doctor\/"
+    }]
+}
+</script>
+
+  <meta name="theme-color" content="#fff">
+<link rel="apple-touch-icon" sizes="180x180" href="https://litestream.io/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="https://litestream.io/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="https://litestream.io/favicon-16x16.png">
+<link rel="manifest" href="https://litestream.io/site.webmanifest">
+  
+</head>
+  <body class="reference single">
+    <header class="navbar fixed-top navbar-expand-md navbar-light">
+  <div class="container align-items-baseline">
+    <input class="menu-btn order-0" type="checkbox" id="menu-btn">
+
+    <label class="menu-icon d-md-none" for="menu-btn"><span class="navicon"></span></label>
+
+    <a class="navbar-brand order-1 order-md-0 mr-auto" href="https://litestream.io/">
+      <img class="d-md-inline d-none" src="/images/logo.svg" />
+      <span class="d-sm-inline d-md-none">Litestream</span>
+    </a>
+
+    <ul class="navbar-nav social-nav order-3 order-md-5">
+      <li class="nav-item">
+          <a class="nav-link" href="https://twitter.com/litestreamio"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-twitter"><path d="M23 3a10.9 10.9 0 0 1-3.14 1.53 4.48 4.48 0 0 0-7.86 3v1A10.66 10.66 0 0 1 3 4s-4 9 5 13a11.64 11.64 0 0 1-7 2c9 5 20 0 20-11.5a4.5 4.5 0 0 0-.08-.83A7.72 7.72 0 0 0 23 3z"></path></svg><span class="ml-2 sr-only">Twitter</span></a>
+        </li>
+      <li class="nav-item">
+          <a class="nav-link" href="https://github.com/benbjohnson/litestream"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-github"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg><span class="ml-2 sr-only">GitHub</span></a>
+        </li>
+      </ul>
+
+    <div class="collapse navbar-collapse order-4 order-md-1">
+      <ul class="navbar-nav main-nav mr-auto order-5 order-md-2"><li class="nav-item">
+            <a class="nav-link" href="https://litestream.io/install">Install</a>
+          </li>
+        <li class="nav-item">
+            <a class="nav-link" href="https://litestream.io/guides">Guides</a>
+          </li>
+        <li class="nav-item">
+            <a class="nav-link" href="https://litestream.io/reference">Reference</a>
+          </li>
+        <li class="nav-item">
+            <a class="nav-link" href="https://github.com/benbjohnson/litestream">GitHub</a>
+          </li>
+        </ul>
+      <div class="break order-6 d-md-none"></div>
+    </div>
+  </div>
+</header>
+    <div class="version-banner alert alert-warning text-center mb-0" role="alert" style="border-radius: 0;">
+  <div class="container">
+    <strong>v0.5.x</strong> - Latest - Actively maintained with new features and bug fixes| <a href="/v0.3/" class="alert-link">View v0.3.14 (Previous)</a></div>
+</div>
+    <div class="wrap container" role="document">
+      <div class="content">
+        
+	<div class="row flex-xl-nowrap">
+		<div class="col-lg-5 col-xl-4 docs-sidebar">
+			<nav class="docs-links" aria-label="Main navigation">
+				<h3>
+    <a href="https://litestream.io/install">Install</a>
+  </h3>
+  <ul class="list-unstyled">
+    <li><a class="docs-link" href="https://litestream.io/install/mac/">macOS</a></li>
+    <li><a class="docs-link" href="https://litestream.io/install/linux/">Linux</a></li>
+    <li><a class="docs-link" href="https://litestream.io/install/source/">Build from Source</a></li>
+    </ul>
+  <h3>
+    <a href="https://litestream.io/">General</a>
+  </h3>
+  <ul class="list-unstyled">
+    <li><a class="docs-link" href="https://litestream.io/getting-started/">Getting Started</a></li>
+    <li><a class="docs-link" href="https://litestream.io/tips/">Tips &amp; Caveats</a></li>
+    <li><a class="docs-link" href="https://litestream.io/how-it-works/">How it works</a></li>
+    <li><a class="docs-link" href="https://litestream.io/how-it-works/vfs/">Read Replicas with VFS</a></li>
+    <li><a class="docs-link" href="https://litestream.io/alternatives/">Alternatives</a></li>
+    </ul>
+  <h3>
+    <a href="https://litestream.io/guides/">Infrastructure Guides</a>
+  </h3>
+  <ul class="list-unstyled">
+    <li><a class="docs-link" href="https://litestream.io/guides/docker/">Running in a Docker container</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/kubernetes/">Running in a Kubernetes cluster</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/systemd/">Running as a Systemd service</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/windows/">Running as a Windows Service</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/directory-watcher/">Directory Watcher</a></li>
+    </ul>
+  <h3>
+    <a href="https://litestream.io/guides/">Replica Guides</a>
+  </h3>
+  <ul class="list-unstyled">
+    <li><a class="docs-link" href="https://litestream.io/guides/global-defaults/">Global Replica Defaults</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/s3/">Replicating to Amazon S3</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/aws-sdk-v2/">AWS SDK v2 Migration</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/alibaba-oss/">Replicating to Alibaba Cloud OSS</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/s3-advanced/">S3 Advanced Configuration</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/vfs/">VFS Read Replicas</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/go-library/">Using Litestream as a Go Library</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/vfs-write-mode/">VFS Write Mode</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/vfs-hydration/">VFS Hydration</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/azure/">Replicating to Azure Blob Storage</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/s3-compatible/">Replicating to S3-Compatible Services</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/backblaze/">Replicating to Backblaze B2</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/digitalocean/">Replicating to DigitalOcean Spaces</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/scaleway/">Replicating to Scaleway Object Storage</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/tigris/">Replicating to Tigris (Fly.io)</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/supabase/">Replicating to Supabase Storage</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/neon/">Replicating to Neon Object Storage</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/gcs/">Replicating to Google Cloud Storage</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/linode/">Replicating to Linode Object Storage</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/sftp/">Replicating to an SFTP Server</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/file/">Replicating to a Local File Path</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/nats/">Replicating to NATS JetStream</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/directory/">Replicating Directories</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/webdav/">Replicating to a WebDAV Server</a></li>
+    </ul>
+  <h3>
+    <a href="https://litestream.io/docs/">Help</a>
+  </h3>
+  <ul class="list-unstyled">
+    <li><a class="docs-link" href="https://litestream.io/docs/migration/">Migration Guide</a></li>
+    <li><a class="docs-link" href="https://litestream.io/guides/wal-truncate-threshold/">WAL Truncate Threshold Configuration</a></li>
+    <li><a class="docs-link" href="https://litestream.io/docs/troubleshooting/">Troubleshooting</a></li>
+    </ul>
+  <h3>
+    <a href="https://litestream.io/reference/">Reference</a>
+  </h3>
+  <ul class="list-unstyled">
+    <li><a class="docs-link" href="https://litestream.io/reference/config/">Configuration File</a></li>
+    <li><a class="docs-link" href="https://litestream.io/reference/vfs/">VFS Extension</a></li>
+    <li><a class="docs-link" href="https://litestream.io/reference/metrics/">Prometheus Metrics</a></li>
+    <li><a class="docs-link" href="https://litestream.io/reference/databases/">Command: databases</a></li>
+    <li><a class="docs-link active" href="https://litestream.io/reference/doctor/">Command: doctor</a></li>
+    <li><a class="docs-link" href="https://litestream.io/reference/mcp/">MCP Server</a></li>
+    <li><a class="docs-link" href="https://litestream.io/reference/replicate/">Command: replicate</a></li>
+    <li><a class="docs-link" href="https://litestream.io/reference/ltx/">Command: ltx</a></li>
+    <li><a class="docs-link" href="https://litestream.io/reference/restore/">Command: restore</a></li>
+    <li><a class="docs-link" href="https://litestream.io/reference/status/">Command: status</a></li>
+    <li><a class="docs-link" href="https://litestream.io/reference/sync/">Command: sync</a></li>
+    <li><a class="docs-link" href="https://litestream.io/reference/info/">Command: info</a></li>
+    <li><a class="docs-link" href="https://litestream.io/reference/list/">Command: list</a></li>
+    <li><a class="docs-link" href="https://litestream.io/reference/monitor/">Command: monitor</a></li>
+    <li><a class="docs-link" href="https://litestream.io/reference/reset/">Command: reset</a></li>
+    <li><a class="docs-link" href="https://litestream.io/reference/ipc/">IPC Endpoints</a></li>
+    <li><a class="docs-link" href="https://litestream.io/reference/register/">Command: register</a></li>
+    <li><a class="docs-link" href="https://litestream.io/reference/unregister/">Command: unregister</a></li>
+    <li><a class="docs-link" href="https://litestream.io/reference/start/">Command: start</a></li>
+    <li><a class="docs-link" href="https://litestream.io/reference/stop/">Command: stop</a></li>
+    <li><a class="docs-link" href="https://litestream.io/reference/version/">Command: version</a></li>
+    <li><a class="docs-link" href="https://litestream.io/reference/json-output/">JSON Output Reference</a></li>
+    <li><a class="docs-link" href="https://litestream.io/reference/wal/">Command: wal</a></li>
+    </ul>
+  
+			</nav>        
+		</div>
+		<nav class="docs-toc d-none d-xl-block col-xl-3" aria-label="Secondary navigation">
+			<div class="page-links">
+    <h3>On this page</h3>
+    <nav id="TableOfContents">
+  <ul>
+    <li><a href="#usage">Usage</a></li>
+    <li><a href="#arguments">Arguments</a></li>
+    <li><a href="#checks-performed">Checks Performed</a>
+      <ul>
+        <li><a href="#yaml-configuration-keys">YAML Configuration Keys</a></li>
+        <li><a href="#s3-region-diagnosis">S3 Region Diagnosis</a></li>
+        <li><a href="#legacy-credential-environment-variables">Legacy Credential Environment Variables</a></li>
+        <li><a href="#live-s3-checks--check-s3">Live S3 Checks (<code>-check-s3</code>)</a></li>
+        <li><a href="#pinning-regions-with--fix">Pinning Regions with <code>-fix</code></a></li>
+      </ul>
+    </li>
+    <li><a href="#output">Output</a>
+      <ul>
+        <li><a href="#table-output">Table Output</a></li>
+        <li><a href="#json-output">JSON Output</a></li>
+      </ul>
+    </li>
+    <li><a href="#exit-codes">Exit Codes</a></li>
+    <li><a href="#examples">Examples</a>
+      <ul>
+        <li><a href="#inspect-a-configuration-file-offline">Inspect a configuration file offline</a></li>
+        <li><a href="#verify-bucket-regions-and-s3-list-access">Verify bucket regions and S3 list access</a></li>
+        <li><a href="#pin-discovered-regions-in-place">Pin discovered regions in place</a></li>
+        <li><a href="#output-json-for-ci-or-automation">Output JSON for CI or automation</a></li>
+        <li><a href="#read-config-from-standard-input">Read config from standard input</a></li>
+      </ul>
+    </li>
+    <li><a href="#see-also">See Also</a></li>
+  </ul>
+</nav>
+  </div>
+
+		</nav>
+		<main class="docs-content col-lg-11 col-xl-9 mx-xl-auto">
+		<h1>Command: doctor</h1>
+			<p class="lead"></p>
+			<p><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.21">
+    v0.5.21
+</span>
+ The <code>doctor</code> command inspects a Litestream
+configuration file for S3 region configuration risks, unrecognized or duplicate
+YAML keys, and legacy <code>LITESTREAM_*</code> credential environment variables. With
+<code>-check-s3</code>, it also queries S3 live to verify bucket regions and list access.
+With <code>-fix</code>, it can atomically pin discovered regions directly in your
+configuration file.</p>
+<h2 id="usage">Usage<a href="#usage" class="anchor" aria-hidden="true">#</a> </h2>
+<pre tabindex="0"><code>litestream doctor [arguments]
+</code></pre><h2 id="arguments">Arguments<a href="#arguments" class="anchor" aria-hidden="true">#</a> </h2>
+<pre tabindex="0"><code>-config PATH
+    Specifies the configuration file. Use &#34;-&#34; to read from standard input.
+    Defaults to /etc/litestream.yml
+
+-check-s3
+    Query S3 GetBucketLocation and ListObjectsV2 (MaxKeys=1) to verify
+    actual bucket regions, credentials, and regional access.
+
+-fix
+    Pin discovered regions directly in the configuration file (implies
+    -check-s3). Preserves existing YAML comments and unrelated environment
+    variable placeholders; refuses multi-document files, symlinks, YAML
+    aliases/merges, and templated region values.
+
+-json
+    Output raw JSON instead of human-readable text.
+
+-no-expand-env
+    Disables environment variable expansion in configuration file.
+</code></pre><h2 id="checks-performed">Checks Performed<a href="#checks-performed" class="anchor" aria-hidden="true">#</a> </h2>
+<h3 id="yaml-configuration-keys">YAML Configuration Keys<a href="#yaml-configuration-keys" class="anchor" aria-hidden="true">#</a> </h3>
+<p><code>doctor</code> validates the configuration file with strict YAML decoding (respecting
+<code>-no-expand-env</code>) and reports any unrecognized keys (such as typos like <code>regin:</code>
+or <code>sync_interval:</code>) or duplicate mapping keys as <code>warn</code> findings with line
+numbers.</p>
+<p>It also validates each database&rsquo;s replica structure and reports <code>error</code> findings
+for missing or empty replicas, specifying both <code>replica</code> and deprecated
+<code>replicas</code>, configuring more than one replica per database, or malformed replica
+URLs.</p>
+<h3 id="s3-region-diagnosis">S3 Region Diagnosis<a href="#s3-region-diagnosis" class="anchor" aria-hidden="true">#</a> </h3>
+<p>For every configured S3 replica, <code>doctor</code> resolves the effective region and its
+source (<code>region_source</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Description</th>
+<th>Default Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>replica</code></td>
+<td>Explicit <code>region:</code> set on the replica</td>
+<td><code>ok</code></td>
+</tr>
+<tr>
+<td><code>global</code></td>
+<td>Inherited top-level <code>region:</code> in the config file</td>
+<td><code>ok</code> (<code>warn</code> if it overrides a different <code>?region=</code> in the replica URL)</td>
+</tr>
+<tr>
+<td><code>url</code></td>
+<td>Region parsed from the replica URL host or <code>?region=</code> query parameter</td>
+<td><code>ok</code></td>
+</tr>
+<tr>
+<td><code>custom-endpoint-default</code></td>
+<td>Custom <code>endpoint:</code> with no explicit region (defaults to <code>us-east-1</code>)</td>
+<td><code>ok</code></td>
+</tr>
+<tr>
+<td><code>AWS_REGION</code></td>
+<td>Ambient <code>AWS_REGION</code> environment variable</td>
+<td><code>warn</code></td>
+</tr>
+<tr>
+<td><code>AWS_DEFAULT_REGION</code></td>
+<td>Ambient <code>AWS_DEFAULT_REGION</code> environment variable</td>
+<td><code>warn</code></td>
+</tr>
+<tr>
+<td><code>aws-profile:&lt;name&gt;</code></td>
+<td>Region loaded from an AWS shared config profile (for example, <code>aws-profile:default</code>)</td>
+<td><code>warn</code></td>
+</tr>
+<tr>
+<td><code>bucket-discovery</code></td>
+<td>No region configured; relies on <code>GetBucketLocation</code> at runtime</td>
+<td><code>warn</code></td>
+</tr>
+</tbody>
+</table>
+<p>Non-S3 replicas (such as <code>file</code>, <code>gs</code>, <code>abs</code>, <code>sftp</code>, <code>nats</code>, or <code>webdav</code>) are
+reported as <code>ok</code> (<code>non-S3 replica</code>).</p>
+<h3 id="legacy-credential-environment-variables">Legacy Credential Environment Variables<a href="#legacy-credential-environment-variables" class="anchor" aria-hidden="true">#</a> </h3>
+<p><code>doctor</code> warns when legacy <code>LITESTREAM_ACCESS_KEY_ID</code> or
+<code>LITESTREAM_SECRET_ACCESS_KEY</code> environment variables are set in the process
+environment or referenced via <code>$VAR</code> / <code>${VAR}</code> placeholders in the
+configuration file (when environment expansion is enabled). Only variable names
+are printed; secret values are never logged or exposed.</p>
+<p>When standard <code>AWS_ACCESS_KEY_ID</code> or <code>AWS_SECRET_ACCESS_KEY</code> variables are also
+set, <code>doctor</code> notes that <code>AWS_*</code> variables take precedence for startup fallback
+(or that complete explicit credential pairs in the config file take precedence
+over the AWS SDK environment chain).</p>
+<h3 id="live-s3-checks--check-s3">Live S3 Checks (<code>-check-s3</code>)<a href="#live-s3-checks--check-s3" class="anchor" aria-hidden="true">#</a> </h3>
+<p>When <code>-check-s3</code> is enabled, <code>doctor</code> performs live checks against AWS S3 for
+each standard AWS S3 replica:</p>
+<ol>
+<li><strong>Bucket region lookup</strong> — Calls <code>GetBucketLocation</code> (falling back to
+<code>HeadBucket</code>&rsquo;s <code>X-Amz-Bucket-Region</code> header when needed) and flags a
+cross-region mismatch as an <code>error</code> if the effective region differs from the
+actual bucket region.</li>
+<li><strong>Bucket list access</strong> — Runs a lightweight <code>ListObjectsV2</code> request
+(<code>MaxKeys=1</code>, scoped to the replica&rsquo;s <code>&lt;path&gt;/</code> prefix) and reports
+<code>list_access</code> as <code>ok</code>, <code>error</code>, or <code>skipped</code>.</li>
+</ol>
+<p>If <code>GetBucketLocation</code> is denied (for example, by an AWS Service Control Policy)
+but the replica region is pinned and <code>ListObjectsV2</code> succeeds in that region,
+<code>doctor</code> reports <code>status</code> as <code>ok</code> and <code>list_access</code> as <code>ok</code>. If the replica is
+unpinned (<code>bucket-discovery</code>) and <code>GetBucketLocation</code> is denied, <code>doctor</code> flags
+an <code>error</code> because runtime region discovery would fail.</p>
+<p>Live S3 network requests are skipped (<code>list_access: skipped</code>) for:</p>
+<ul>
+<li>Custom S3-compatible endpoints (<code>endpoint:</code> set)</li>
+<li>S3 Access Point and Multi-Region Access Point (MRAP) ARNs (regional Access
+Point ARNs still validate the configured region against the ARN&rsquo;s embedded
+region)</li>
+<li>S3 Express One Zone directory buckets (<code>--x-s3</code>)</li>
+</ul>
+<h3 id="pinning-regions-with--fix">Pinning Regions with <code>-fix</code><a href="#pinning-regions-with--fix" class="anchor" aria-hidden="true">#</a> </h3>
+<p>Passing <code>-fix</code> implies <code>-check-s3</code> and writes discovered explicit <code>region:</code>
+entries directly into the configuration file for unpinned or mismatched AWS S3
+replicas.</p>
+<ul>
+<li>Before modifying the file, <code>doctor</code> verifies <code>ListObjectsV2</code> access in each
+target region and aborts without writing if any replica has an unfixable
+error.</li>
+<li>Updates are applied via <code>yaml.v3</code> AST byte-span edits so existing comments,
+key order, formatting, and unrelated <code>$ENV_VAR</code> placeholders remain intact.</li>
+<li>After rewriting in memory, <code>doctor</code> re-parses the configuration to verify that
+no unrelated fields changed, then writes the file atomically (temporary file,
+<code>fsync</code>, and rename) while preserving file permissions and ownership.</li>
+<li><code>-fix</code> refuses to modify <code>-config -</code> (stdin), symlinks, non-regular files,
+multi-document YAML files, YAML anchors/aliases/merge keys (<code>&lt;&lt;</code>), duplicate
+keys, or templated <code>region:</code> values containing <code>$</code>.</li>
+</ul>
+<h2 id="output">Output<a href="#output" class="anchor" aria-hidden="true">#</a> </h2>
+<h3 id="table-output">Table Output<a href="#table-output" class="anchor" aria-hidden="true">#</a> </h3>
+<p>By default, <code>doctor</code> prints aligned human-readable tables.</p>
+<p>If there are general configuration or environment warnings (unrecognized or
+duplicate YAML keys, or legacy <code>LITESTREAM_*</code> credential variables), they appear
+first in a separate table:</p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>status</code></td>
+<td>Finding severity: <code>OK</code>, <code>WARN</code>, or <code>ERROR</code></td>
+</tr>
+<tr>
+<td><code>scope</code></td>
+<td><code>(config)</code> for YAML key or config reference findings, or <code>(env)</code> for process environment findings</td>
+</tr>
+<tr>
+<td><code>notes</code></td>
+<td>Diagnostic message and suggested remediation</td>
+</tr>
+</tbody>
+</table>
+<p>Replica findings appear in the main table:</p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>status</code></td>
+<td>Finding severity: <code>OK</code>, <code>WARN</code>, or <code>ERROR</code></td>
+</tr>
+<tr>
+<td><code>path</code></td>
+<td>Database <code>path</code> (or <code>dir</code> for directory replication)</td>
+</tr>
+<tr>
+<td><code>bucket</code></td>
+<td>S3 bucket name (blank for non-S3 replicas)</td>
+</tr>
+<tr>
+<td><code>region</code></td>
+<td>Effective region resolved for the replica</td>
+</tr>
+<tr>
+<td><code>source</code></td>
+<td>Where the effective region came from (<code>replica</code>, <code>global</code>, <code>url</code>, <code>custom-endpoint-default</code>, <code>AWS_REGION</code>, <code>AWS_DEFAULT_REGION</code>, <code>aws-profile:&lt;name&gt;</code>, or <code>bucket-discovery</code>)</td>
+</tr>
+<tr>
+<td><code>bucket_region</code></td>
+<td>Actual bucket region discovered via S3 (populated under <code>-check-s3</code>)</td>
+</tr>
+<tr>
+<td><code>list_access</code></td>
+<td><code>ListObjectsV2</code> check result: <code>ok</code>, <code>error</code>, or <code>skipped</code> (column shown only when <code>-check-s3</code> is used)</td>
+</tr>
+<tr>
+<td><code>notes</code></td>
+<td>Diagnostic message and suggested remediation</td>
+</tr>
+</tbody>
+</table>
+<h3 id="json-output">JSON Output<a href="#json-output" class="anchor" aria-hidden="true">#</a> </h3>
+<p>With <code>-json</code>, <code>doctor</code> writes a JSON object containing <code>config_path</code>,
+<code>findings</code>, and (when <code>-fix</code> updated the file) <code>fixed</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>config_path</code></td>
+<td>string</td>
+<td>Resolved configuration file path (or <code>-</code> for stdin)</td>
+</tr>
+<tr>
+<td><code>findings</code></td>
+<td>array</td>
+<td>List of finding objects (<code>[]</code> when empty)</td>
+</tr>
+<tr>
+<td><code>fixed</code></td>
+<td>boolean</td>
+<td><code>true</code> when <code>-fix</code> updated the configuration file; omitted otherwise</td>
+</tr>
+</tbody>
+</table>
+<p>See the <a href="/reference/json-output#doctor--json">JSON Output Reference</a> for the
+complete finding object schema.</p>
+<h2 id="exit-codes">Exit Codes<a href="#exit-codes" class="anchor" aria-hidden="true">#</a> </h2>
+<table>
+<thead>
+<tr>
+<th>Exit Code</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0</code></td>
+<td>No <code>error</code> findings (warnings alone exit <code>0</code>)</td>
+</tr>
+<tr>
+<td>Non-zero</td>
+<td>One or more <code>error</code> findings, <code>-fix</code> aborted/failed, invalid CLI arguments, or unreadable/invalid config file</td>
+</tr>
+</tbody>
+</table>
+<h2 id="examples">Examples<a href="#examples" class="anchor" aria-hidden="true">#</a> </h2>
+<h3 id="inspect-a-configuration-file-offline">Inspect a configuration file offline<a href="#inspect-a-configuration-file-offline" class="anchor" aria-hidden="true">#</a> </h3>
+<p>Run static checks without making network requests to S3:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">litestream doctor -config /etc/litestream.yml
+</span></span></code></pre></div><p>Example output for an unpinned S3 replica with an unrecognized YAML key:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="cl">status  scope     notes
+</span></span><span class="line"><span class="cl">WARN    (config)  unrecognized YAML key &#34;regin&#34; (line 5) — remove or fix the unrecognized YAML key
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">status  path          bucket    region  source            bucket_region  notes
+</span></span><span class="line"><span class="cl">WARN    /var/lib/db   mybucket          bucket-discovery                 S3 region not pinned; relies on GetBucketLocation — run &#39;litestream doctor -config /etc/litestream.yml -fix&#39; or set &#39;region:&#39; on the replica
+</span></span></code></pre></div><h3 id="verify-bucket-regions-and-s3-list-access">Verify bucket regions and S3 list access<a href="#verify-bucket-regions-and-s3-list-access" class="anchor" aria-hidden="true">#</a> </h3>
+<p>Query S3 to verify the actual bucket region and confirm <code>ListObjectsV2</code> access:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">litestream doctor -config /etc/litestream.yml -check-s3
+</span></span></code></pre></div><h3 id="pin-discovered-regions-in-place">Pin discovered regions in place<a href="#pin-discovered-regions-in-place" class="anchor" aria-hidden="true">#</a> </h3>
+<p>Automatically write discovered <code>region:</code> values into your configuration file:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">litestream doctor -config /etc/litestream.yml -fix
+</span></span></code></pre></div><h3 id="output-json-for-ci-or-automation">Output JSON for CI or automation<a href="#output-json-for-ci-or-automation" class="anchor" aria-hidden="true">#</a> </h3>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">litestream doctor -config /etc/litestream.yml -json
+</span></span></code></pre></div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-json" data-lang="json"><span class="line"><span class="cl"><span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;config_path&#34;</span><span class="p">:</span> <span class="s2">&#34;/etc/litestream.yml&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;findings&#34;</span><span class="p">:</span> <span class="p">[</span>
+</span></span><span class="line"><span class="cl">    <span class="p">{</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;db_path&#34;</span><span class="p">:</span> <span class="s2">&#34;/var/lib/db&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;replica_type&#34;</span><span class="p">:</span> <span class="s2">&#34;s3&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;bucket&#34;</span><span class="p">:</span> <span class="s2">&#34;mybucket&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;status&#34;</span><span class="p">:</span> <span class="s2">&#34;ok&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;effective_region&#34;</span><span class="p">:</span> <span class="s2">&#34;us-west-2&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;region_source&#34;</span><span class="p">:</span> <span class="s2">&#34;replica&#34;</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">  <span class="p">]</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span></code></pre></div><h3 id="read-config-from-standard-input">Read config from standard input<a href="#read-config-from-standard-input" class="anchor" aria-hidden="true">#</a> </h3>
+<p>Pipe YAML configuration from standard input using <code>-config -</code> (not supported
+with <code>-fix</code>):</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">cat /etc/litestream.yml <span class="p">|</span> litestream doctor -config -
+</span></span></code></pre></div><h2 id="see-also">See Also<a href="#see-also" class="anchor" aria-hidden="true">#</a> </h2>
+<ul>
+<li><a href="/reference/json-output#doctor--json">JSON Output Reference</a> — Complete schema for <code>doctor -json</code> output</li>
+<li><a href="/reference/databases">Command: databases</a> — List databases specified in the config file</li>
+<li><a href="/reference/status">Command: status</a> — Report local replication status</li>
+<li><a href="/reference/config">Configuration Reference</a> — Complete configuration options</li>
+<li><a href="/docs/troubleshooting">Troubleshooting</a> — Diagnosing common configuration and replication issues</li>
+</ul>
+
+			<div class="docs-navigation d-flex justify-content-between">
+	
+	<a href="https://litestream.io/reference/databases/">
+			<div class="card my-1">
+				<div class="card-body py-2">
+					&larr; Command: databases
+				</div>
+			</div>
+		</a>
+	<a class="ml-auto" href="https://litestream.io/reference/mcp/">
+			<div class="card my-1">
+				<div class="card-body py-2">
+					MCP Server &rarr;
+				</div>
+			</div>
+		</a>
+	</div>
+
+		</main>
+	</div>
+
+      </div>
+    </div>
+    
+    
+    <footer>
+</footer>
+    
+    <script src="https://litestream.io/main.f4006b8dd3163d19fa41adf9892089fe185101b404b96884ed2a22ec4e9cb0706759ecdb3f4520a1d37fc5ad7a90a8d90abfb30055a1ff67aefb5b2324355d12.js" integrity="sha512-9ABrjdMWPRn6Qa35iSCJ/hhRAbQEuWiE7Soi7E6csHBnWezbP0UgodN/xa16kKjZCr&#43;zAFWh/2eu&#43;1sjJDVdEg==" crossorigin="anonymous" defer></script>
+  <script src="https://litestream.io/index.min.22f5e88e184a885065780552187419cac4530571af2c828bec64f0bdb24c84ae8e04694dfe458306f36d92e6f218fcb384e39b21a054c1cbc2ba6deed2b390bf.js" integrity="sha512-IvXojhhKiFBleAVSGHQZysRTBXGvLIKL7GTwvbJMhK6OBGlN/kWDBvNtkubyGPyzhOObIaBUwcvCum3u0rOQvw==" crossorigin="anonymous" defer></script>
+
+  </body>
+</html>

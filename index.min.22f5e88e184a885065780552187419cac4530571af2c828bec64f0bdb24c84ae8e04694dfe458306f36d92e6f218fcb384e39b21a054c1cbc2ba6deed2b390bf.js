@@ -941,6 +941,7 @@ match.</p>
 <li>Check indentation (use spaces, not tabs)</li>
 <li>Ensure proper nesting of configuration sections</li>
 <li>Validate string values are properly quoted when containing special characters</li>
+<li>Run <a href="https://litestream.io/reference/doctor/"><code>litestream doctor</code></a> (v0.5.21+) to detect unrecognized or duplicate YAML keys, legacy <code>LITESTREAM_*</code> credential variables, and S3 region configuration issues</li>
 </ul>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-yaml" data-lang="yaml"><span class="line"><span class="cl"><span class="c"># ❌ Invalid - mixed tabs and spaces</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="nt">dbs</span><span class="p">:</span><span class="w">
@@ -1168,6 +1169,10 @@ This is the simplest way to pass credentials without embedding them in files:</p
 <p><strong>Error</strong>: <code>NoCredentialsProviders</code> or <code>access denied</code></p>
 <p><strong>Solution</strong>:</p>
 <ol>
+<li>
+<p>Run <a href="https://litestream.io/reference/doctor/"><code>litestream doctor -check-s3</code></a> (v0.5.21+) to verify S3 region configuration, bucket region mismatches, and live <code>ListObjectsV2</code> access:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">litestream doctor -config /etc/litestream.yml -check-s3
+</span></span></code></pre></div></li>
 <li>
 <p>Verify AWS credentials are properly configured:</p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl"><span class="c1"># Check AWS credentials</span>

@@ -37,6 +37,13 @@
       <description>The databases command lists all databases in the configuration file along with their associated replica.&#xA;v0.5.19 Databases configured via dir: (directory replication) are expanded so each discovered SQLite database is listed individually with its replica type.&#xA;Usage litestream databases [arguments] Arguments -config PATH Specifies the configuration file. Use &amp;#34;-&amp;#34; to read from standard input. Defaults to /etc/litestream.yml -json Output raw JSON instead of human-readable text. -no-expand-env Disables environment variable expansion in configuration file.</description>
     </item>
     <item>
+      <title>Command: doctor</title>
+      <link>https://litestream.io/reference/doctor/</link>
+      <pubDate>Mon, 14 Dec 2026 00:00:00 +0000</pubDate>
+      <guid>https://litestream.io/reference/doctor/</guid>
+      <description>v0.5.21 The doctor command inspects a Litestream configuration file for S3 region configuration risks, unrecognized or duplicate YAML keys, and legacy LITESTREAM_* credential environment variables. With -check-s3, it also queries S3 live to verify bucket regions and list access. With -fix, it can atomically pin discovered regions directly in your configuration file.&#xA;Usage litestream doctor [arguments] Arguments -config PATH Specifies the configuration file. Use &amp;#34;-&amp;#34; to read from standard input.</description>
+    </item>
+    <item>
       <title>MCP Server</title>
       <link>https://litestream.io/reference/mcp/</link>
       <pubDate>Thu, 04 Dec 2025 00:00:00 +0000</pubDate>
@@ -70,13 +77,6 @@
       <pubDate>Thu, 28 May 2026 00:00:00 +0000</pubDate>
       <guid>https://litestream.io/reference/status/</guid>
       <description>v0.5.6 The status command reports the local replication status of the databases defined in your configuration file. It inspects each database on disk and prints the latest local transaction ID and current WAL file size, making it useful for quick health checks and scripting.&#xA;The status command reads directly from the local database and LTX files. It does not require a running litestream replicate daemon and does not contact remote storage.</description>
-    </item>
-    <item>
-      <title>Command: sync</title>
-      <link>https://litestream.io/reference/sync/</link>
-      <pubDate>Fri, 20 Feb 2026 00:00:00 +0000</pubDate>
-      <guid>https://litestream.io/reference/sync/</guid>
-      <description>v0.5.9 The sync command forces an immediate WAL-to-LTX sync for a database managed by the Litestream daemon. By default it triggers the sync and returns immediately (fire-and-forget). With the -wait flag it blocks until the sync completes, including remote replication.&#xA;The sync command communicates with a running litestream replicate process over the IPC control socket. The daemon must already be running with the control socket enabled. The socket is disabled by default; enable it by setting enabled: true in the socket block of the configuration file.</description>
     </item>
   </channel>
 </rss>

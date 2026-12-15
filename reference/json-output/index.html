@@ -181,6 +181,7 @@ Empty Arrays v0.">
     <li><a class="docs-link" href="https://litestream.io/reference/vfs/">VFS Extension</a></li>
     <li><a class="docs-link" href="https://litestream.io/reference/metrics/">Prometheus Metrics</a></li>
     <li><a class="docs-link" href="https://litestream.io/reference/databases/">Command: databases</a></li>
+    <li><a class="docs-link" href="https://litestream.io/reference/doctor/">Command: doctor</a></li>
     <li><a class="docs-link" href="https://litestream.io/reference/mcp/">MCP Server</a></li>
     <li><a class="docs-link" href="https://litestream.io/reference/replicate/">Command: replicate</a></li>
     <li><a class="docs-link" href="https://litestream.io/reference/ltx/">Command: ltx</a></li>
@@ -219,6 +220,7 @@ Empty Arrays v0.">
     <li><a href="#command-schemas">Command Schemas</a>
       <ul>
         <li><a href="#databases--json">databases -json</a></li>
+        <li><a href="#doctor--json">doctor -json</a></li>
         <li><a href="#info--json">info -json</a></li>
         <li><a href="#list--json">list -json</a></li>
         <li><a href="#ltx--json">ltx -json</a></li>
@@ -338,6 +340,109 @@ configuration file.</p>
 </table>
 <p>When no databases are configured, the command emits an empty array (<code>[]</code>).</p>
 <p>See also: <a href="/reference/databases">Command: databases</a></p>
+<h3 id="doctor--json">doctor -json<a href="#doctor--json" class="anchor" aria-hidden="true">#</a> </h3>
+<p><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.21">
+    v0.5.21
+</span>
+ Outputs a diagnostic report object for the
+inspected configuration file.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-json" data-lang="json"><span class="line"><span class="cl"><span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;config_path&#34;</span><span class="p">:</span> <span class="s2">&#34;/etc/litestream.yml&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;findings&#34;</span><span class="p">:</span> <span class="p">[</span>
+</span></span><span class="line"><span class="cl">    <span class="p">{</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;db_path&#34;</span><span class="p">:</span> <span class="s2">&#34;/var/lib/app.db&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;replica_type&#34;</span><span class="p">:</span> <span class="s2">&#34;s3&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;bucket&#34;</span><span class="p">:</span> <span class="s2">&#34;mybucket&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;status&#34;</span><span class="p">:</span> <span class="s2">&#34;ok&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;effective_region&#34;</span><span class="p">:</span> <span class="s2">&#34;us-west-2&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;region_source&#34;</span><span class="p">:</span> <span class="s2">&#34;replica&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;bucket_region&#34;</span><span class="p">:</span> <span class="s2">&#34;us-west-2&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;list_access&#34;</span><span class="p">:</span> <span class="s2">&#34;ok&#34;</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">  <span class="p">]</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span></code></pre></div><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>config_path</code></td>
+<td>string</td>
+<td>Resolved configuration file path (or <code>-</code> for stdin)</td>
+</tr>
+<tr>
+<td><code>findings</code></td>
+<td>array</td>
+<td>Diagnostic finding objects (<code>[]</code> when no findings are reported)</td>
+</tr>
+<tr>
+<td><code>fixed</code></td>
+<td>boolean</td>
+<td><code>true</code> when <code>-fix</code> updated the configuration file; omitted otherwise</td>
+</tr>
+<tr>
+<td><code>findings[].db_path</code></td>
+<td>string</td>
+<td>Database <code>path</code> or <code>dir</code>; omitted for general config/environment findings</td>
+</tr>
+<tr>
+<td><code>findings[].replica_type</code></td>
+<td>string</td>
+<td>Replica client type (for example, <code>s3</code> or <code>file</code>); omitted for general findings</td>
+</tr>
+<tr>
+<td><code>findings[].bucket</code></td>
+<td>string</td>
+<td>S3 bucket name; omitted for non-S3 or general findings</td>
+</tr>
+<tr>
+<td><code>findings[].status</code></td>
+<td>string</td>
+<td>Finding severity: <code>ok</code>, <code>warn</code>, or <code>error</code></td>
+</tr>
+<tr>
+<td><code>findings[].effective_region</code></td>
+<td>string</td>
+<td>Effective S3 region resolved for the replica; omitted when unresolved or non-S3</td>
+</tr>
+<tr>
+<td><code>findings[].region_source</code></td>
+<td>string</td>
+<td>Region source: <code>replica</code>, <code>global</code>, <code>url</code>, <code>custom-endpoint-default</code>, <code>AWS_REGION</code>, <code>AWS_DEFAULT_REGION</code>, <code>aws-profile:&lt;name&gt;</code>, or <code>bucket-discovery</code></td>
+</tr>
+<tr>
+<td><code>findings[].bucket_region</code></td>
+<td>string</td>
+<td>Actual bucket region returned by S3 under <code>-check-s3</code>; omitted otherwise</td>
+</tr>
+<tr>
+<td><code>findings[].list_access</code></td>
+<td>string</td>
+<td><code>ListObjectsV2</code> check result under <code>-check-s3</code>: <code>ok</code>, <code>error</code>, or <code>skipped</code>; omitted without <code>-check-s3</code></td>
+</tr>
+<tr>
+<td><code>findings[].message</code></td>
+<td>string</td>
+<td>Human-readable diagnostic message; omitted when none</td>
+</tr>
+<tr>
+<td><code>findings[].suggestion</code></td>
+<td>string</td>
+<td>Suggested remediation; omitted when none</td>
+</tr>
+<tr>
+<td><code>findings[].fixed</code></td>
+<td>boolean</td>
+<td><code>true</code> when <code>-fix</code> pinned this replica&rsquo;s region; omitted otherwise</td>
+</tr>
+</tbody>
+</table>
+<p>See also: <a href="/reference/doctor">Command: doctor</a></p>
 <h3 id="info--json">info -json<a href="#info--json" class="anchor" aria-hidden="true">#</a> </h3>
 <p><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.12">
     v0.5.12
@@ -830,6 +935,7 @@ immediate sync through the daemon control socket.</p>
 <h2 id="see-also">See Also<a href="#see-also" class="anchor" aria-hidden="true">#</a> </h2>
 <ul>
 <li><a href="/reference/databases">Command: databases</a> — List databases from config file</li>
+<li><a href="/reference/doctor">Command: doctor</a> — Diagnose S3 region, YAML key, and credential env var issues</li>
 <li><a href="/reference/info">Command: info</a> — Show daemon information</li>
 <li><a href="/reference/list">Command: list</a> — List databases managed by the daemon</li>
 <li><a href="/reference/ltx">Command: ltx</a> — List LTX files for a database</li>
@@ -868,7 +974,7 @@ immediate sync through the daemon control socket.</p>
 </footer>
     
     <script src="https://litestream.io/main.f4006b8dd3163d19fa41adf9892089fe185101b404b96884ed2a22ec4e9cb0706759ecdb3f4520a1d37fc5ad7a90a8d90abfb30055a1ff67aefb5b2324355d12.js" integrity="sha512-9ABrjdMWPRn6Qa35iSCJ/hhRAbQEuWiE7Soi7E6csHBnWezbP0UgodN/xa16kKjZCr&#43;zAFWh/2eu&#43;1sjJDVdEg==" crossorigin="anonymous" defer></script>
-  <script src="https://litestream.io/index.min.d35b843968d55890b7c39ba8e091ab3420f83e8f5fb69657f94b68deb282e779a18e82576e3fd1be3d19ce50fdc50e6e484e78fc340c20c3080f40e80eb32ed1.js" integrity="sha512-01uEOWjVWJC3w5uo4JGrNCD4Po9ftpZX&#43;Uto3rKC53mhjoJXbj/Rvj0ZzlD9xQ5uSE54/DQMIMMID0DoDrMu0Q==" crossorigin="anonymous" defer></script>
+  <script src="https://litestream.io/index.min.22f5e88e184a885065780552187419cac4530571af2c828bec64f0bdb24c84ae8e04694dfe458306f36d92e6f218fcb384e39b21a054c1cbc2ba6deed2b390bf.js" integrity="sha512-IvXojhhKiFBleAVSGHQZysRTBXGvLIKL7GTwvbJMhK6OBGlN/kWDBvNtkubyGPyzhOObIaBUwcvCum3u0rOQvw==" crossorigin="anonymous" defer></script>
 
   </body>
 </html>
