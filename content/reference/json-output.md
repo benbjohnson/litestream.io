@@ -173,6 +173,45 @@ an empty array (`[]`).
 See also: [Command: ltx](/reference/ltx)
 
 
+### monitor -json
+
+{{< since version="0.5.21" >}} Streams replication events from the control
+socket as newline-delimited JSON (NDJSON). Each line is one JSON object; this
+command does not write a single JSON document. The stream continues until the
+client disconnects.
+
+`full` events are the initial snapshot (one per managed database on connect).
+`sync` events are emitted when L0 LTX files or gap-repair snapshots are uploaded
+during replica sync (routine compactions and scheduled snapshots do not emit
+`sync` events). If a slow subscriber overflows its bounded queue (64 events),
+the daemon emits a terminal `overflow` event and closes the stream; the CLI
+exits with an error so callers can resubscribe.
+
+```ndjson
+{"type":"full","timestamp":"2026-12-14T10:30:00Z","database":{"path":"/var/lib/app.db","enabled":true,"local_txid":"0000000000000004","replica_txid":"0000000000000004","last_sync_at":"2026-12-14T10:29:55Z","status":"ok","replica_type":"s3","db_size_bytes":4096,"wal_size_bytes":4120}}
+{"type":"sync","timestamp":"2026-12-14T10:30:05Z","database":{"path":"/var/lib/app.db","enabled":true,"replica_txid":"0000000000000005","status":"ok"}}
+```
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `type` | string | Event type: `full`, `sync`, or `overflow` |
+| `timestamp` | string | Event timestamp in RFC 3339 format |
+| `database` | object | Database status payload (present on `full` and `sync` events) |
+| `error` | string | Error message (present on `overflow` events) |
+| `database.path` | string | SQLite database path |
+| `database.enabled` | boolean | Whether replication is enabled for the database in the daemon |
+| `database.local_txid` | string | Latest local LTX transaction ID, when available |
+| `database.replica_txid` | string | Latest transaction ID uploaded to the replica, when available |
+| `database.last_sync_at` | string | Last successful replica sync time in RFC 3339 format, when available |
+| `database.status` | string | Current database status: `ok`, `disabled`, `error`, or `initializing` |
+| `database.sync_lag` | number | Difference between local and replica transaction IDs, when non-zero |
+| `database.replica_type` | string | Replica client type, when configured |
+| `database.db_size_bytes` | number | SQLite database file size in bytes, when available |
+| `database.wal_size_bytes` | number | SQLite WAL file size in bytes, when available |
+
+See also: [Command: monitor](/reference/monitor)
+
+
 ### restore -json
 
 {{< since version="0.5.12" >}} Outputs a final summary object after a restore
@@ -308,6 +347,7 @@ See also: [Command: sync](/reference/sync)
 - [Command: info](/reference/info) — Show daemon information
 - [Command: list](/reference/list) — List databases managed by the daemon
 - [Command: ltx](/reference/ltx) — List LTX files for a database
+- [Command: monitor](/reference/monitor) — Stream real-time replication status
 - [Command: restore](/reference/restore) — Recover database from a replica
 - [Command: status](/reference/status) — Report local replication status
 - [Command: sync](/reference/sync) — Force an immediate WAL-to-LTX sync for a database
