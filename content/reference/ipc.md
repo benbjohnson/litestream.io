@@ -260,6 +260,56 @@ $ curl --unix-socket /var/run/litestream.sock \
 
 ---
 
+### GET /monitor
+
+{{< since version="0.5.21" >}} Streams real-time replication status events as
+newline-delimited JSON (`Content-Type: application/x-ndjson`, `Cache-Control:
+no-cache`).
+
+When a client connects, the daemon immediately emits one `full` snapshot event
+for each managed database. Thereafter, it emits a `sync` event whenever L0 LTX
+files or gap-repair snapshots are uploaded during replica sync (routine
+compactions and scheduled snapshots do not emit `sync` events). If a slow client
+overflows its bounded subscriber queue (64 events), the daemon emits a terminal
+`overflow` event and closes the connection.
+
+**Example:**
+
+```bash
+$ curl -N --unix-socket /var/run/litestream.sock \
+    http://localhost/monitor
+{"type":"full","timestamp":"2026-12-14T10:30:00Z","database":{"path":"/path/to/my.db","enabled":true,"local_txid":"0000000000000004","replica_txid":"0000000000000004","last_sync_at":"2026-12-14T10:29:55Z","status":"ok","replica_type":"s3","db_size_bytes":4096,"wal_size_bytes":4120}}
+{"type":"sync","timestamp":"2026-12-14T10:30:05Z","database":{"path":"/path/to/my.db","enabled":true,"replica_txid":"0000000000000005","status":"ok"}}
+```
+
+**Event fields:**
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `type` | string | Event type: `full` (initial per-database snapshot), `sync` (replica upload), or `overflow` (subscriber queue overflow) |
+| `timestamp` | string | Event timestamp in RFC 3339 format |
+| `database` | object | Database status payload (present on `full` and `sync` events) |
+| `error` | string | Error message (present on `overflow` events) |
+
+**Database fields (`database` object):**
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `path` | string | Absolute path to the database file |
+| `enabled` | boolean | Whether replication is enabled for the database in the daemon |
+| `local_txid` | string | Latest local LTX transaction ID (omitted when unavailable) |
+| `replica_txid` | string | Latest transaction ID uploaded to the replica (omitted when unavailable) |
+| `last_sync_at` | string | Last successful replica sync time in RFC 3339 format (omitted if never synced) |
+| `status` | string | Database status: `ok`, `disabled`, `error`, or `initializing` |
+| `sync_lag` | number | Difference between local and replica transaction IDs (omitted when zero) |
+| `replica_type` | string | Replica client type, such as `s3` or `file` (omitted when unavailable) |
+| `db_size_bytes` | number | SQLite database file size in bytes (omitted when unavailable) |
+| `wal_size_bytes` | number | SQLite WAL file size in bytes (omitted when unavailable) |
+
+**CLI equivalent:** `litestream monitor -socket /var/run/litestream.sock`
+
+---
+
 ### GET /debug/sync-status
 
 {{< since version="0.5.12" >}} Returns detailed sync diagnostics for the

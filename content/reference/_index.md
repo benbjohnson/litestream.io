@@ -37,6 +37,7 @@ disabled by default.
 
 - [`litestream info`](/reference/info) — Shows daemon version, PID, and uptime.
 - [`litestream list`](/reference/list) — Lists databases managed by the daemon.
+- [`litestream monitor`](/reference/monitor) — Streams real-time replication status events.
 - [`litestream register`](/reference/register) — Dynamically adds a database to the daemon.
 - [`litestream unregister`](/reference/unregister) — Removes a database from the daemon.
 - [`litestream start`](/reference/start) — Resumes replication for a stopped database.
