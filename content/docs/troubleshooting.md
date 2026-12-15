@@ -365,6 +365,48 @@ AWS S3 or certain S3-compatible providers.
      url: s3://bucket/path?sign-payload=true
    ```
 
+### S3 Region Mismatch Errors (v0.5.21+)
+
+**Error**: `IncorrectEndpoint` or `PermanentRedirect` (for example, `The specified bucket is in a different region`)
+
+**Cause**: {{< since version="0.5.21" >}} Litestream resolves AWS S3 regions
+using standard AWS SDK v2 precedence (`region:` / `?region=` > `AWS_REGION` >
+`AWS_DEFAULT_REGION` > active AWS profile including `[default]` >
+`GetBucketLocation`) instead of always calling `GetBucketLocation` on startup.
+If your bucket is in a different region than your ambient AWS environment or
+`~/.aws/config` profile, Litestream sends requests to the configured AWS SDK
+region instead of discovering the bucket's region.
+
+**Solution**:
+
+1. Diagnose unpinned or cross-region S3 replicas and optionally pin discovered
+   regions automatically with `litestream doctor`:
+
+   ```sh
+   litestream doctor -check-s3
+   litestream doctor -fix
+   ```
+
+2. Or explicitly pin `region:` in your configuration file:
+
+   ```yaml
+   dbs:
+     - path: /path/to/db.sqlite
+       replica:
+         url: s3://mybucket/path
+         region: eu-west-1
+   ```
+
+3. Or specify `?region=` in the replica URL (when no replica or global YAML
+   `region:` is set):
+
+   ```sh
+   litestream replicate /path/to/db.sqlite "s3://mybucket/path?region=eu-west-1"
+   ```
+
+See [S3 Region Resolution]({{< ref "/guides/s3#region-resolution" >}}) for the
+full precedence rules and IAM policy notes.
+
 ### Azure Blob Storage Permission Errors
 
 **Error**: `AuthorizationPermissionMismatch` or `no matching backup files available`
@@ -1159,6 +1201,7 @@ CGO_ENABLED=0 go build ./cmd/litestream
 | `no such file or directory` | Incorrect database path | Verify path exists and permissions |
 | `NoCredentialsProviders` | Missing AWS credentials | Configure AWS credentials |
 | `SignatureDoesNotMatch` | Unsigned payload (pre-v0.5.5) | Upgrade to v0.5.5+ or set `sign-payload: true` |
+| `IncorrectEndpoint` / `PermanentRedirect` (S3) | Bucket region differs from ambient AWS region/profile (v0.5.21+) | Pin `region:` in YAML or `?region=` in URL, or run `litestream doctor -fix` |
 | `InvalidContentEncoding` | aws-chunked encoding (pre-v0.5.4) | Upgrade to v0.5.4+ for S3-compatible providers |
 | `MalformedTrailerError` | aws-chunked encoding (pre-v0.5.4) | Upgrade to v0.5.4+ for S3-compatible providers |
 | `AuthorizationPermissionMismatch` (Azure) | Missing Storage Blob Data role | Assign Storage Blob Data Contributor/Reader role |

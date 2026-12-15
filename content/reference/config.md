@@ -118,6 +118,8 @@ Litestream automatically reads and applies these variables without config change
 | `AWS_ACCESS_KEY_ID` | AWS S3 access key | Standard AWS SDK variable |
 | `AWS_SECRET_ACCESS_KEY` | AWS S3 secret key | Standard AWS SDK variable |
 | `AWS_SESSION_TOKEN` | AWS S3 temporary session token | Standard AWS SDK variable for temporary STS/assumed-role credentials; no `LITESTREAM_SESSION_TOKEN` alias |
+| `AWS_REGION` | AWS S3 region | {{< since version="0.5.21" >}} Used for AWS S3 replicas when no replica/global YAML `region:` or URL `?region=` is set |
+| `AWS_DEFAULT_REGION` | AWS S3 fallback region | {{< since version="0.5.21" >}} Used when `AWS_REGION` and explicit Litestream region settings are unset |
 | `LITESTREAM_ACCESS_KEY_ID` | AWS S3 access key | Sets `AWS_ACCESS_KEY_ID` if unset; config file takes precedence |
 | `LITESTREAM_SECRET_ACCESS_KEY` | AWS S3 secret key | Sets `AWS_SECRET_ACCESS_KEY` if unset; config file takes precedence |
 | `LITESTREAM_AZURE_ACCOUNT_KEY` | Azure Blob Storage key | Read by ABS replica if not specified in config |
@@ -1111,7 +1113,20 @@ The following settings are specific to S3 replicas:
   same bucket, Litestream returns an error. Set `path: "."` explicitly if an IAM
   policy restricts access to `./*`.
 
-- `region`—Specifies the bucket's region. Only used for AWS S3 & Backblaze B2.
+- `region`—Specifies the bucket's region (for example, `us-east-1` or
+  `eu-west-1`). {{< since version="0.5.21" >}} For AWS S3 replicas (without a
+  custom Litestream `endpoint:`), Litestream resolves the region in this order:
+  explicit replica `region:` (or inherited global YAML `region:`) or URL
+  `?region=` (YAML `region:` overrides URL `?region=`) > `AWS_REGION` >
+  `AWS_DEFAULT_REGION` > active AWS profile (including `[default]` in
+  `~/.aws/config`) > `GetBucketLocation` fallback (called only when no region
+  is configured; an empty location defaults to `us-east-1`). S3-compatible
+  providers with a custom `endpoint:` keep their existing default (`us-east-1`
+  when `region` is omitted). When a bucket is in a different region than your
+  ambient AWS environment or profile, pin `region:` explicitly to avoid
+  `IncorrectEndpoint` errors (or audit/fix with `litestream doctor -check-s3` /
+  `-fix`). See [Region Resolution]({{< ref "s3#region-resolution" >}}) for
+  details.
 
 - `endpoint`—Specifies the endpoint URL of the S3-compatible service. Only
   required for non-AWS services.
@@ -1186,6 +1201,7 @@ s3://bucket/path?signPayload=true&requireContentMD5=false
 
 | Parameter | Alias | Default | Description |
 |-----------|-------|---------|-------------|
+| `region` | — | See `region` above | AWS S3 or provider region |
 | `force-path-style` | `forcePathStyle` | `false` | Use path-style URLs |
 | `skip-verify` | `skipVerify` | `false` | Disable TLS verification |
 | `ca-file` | `caFile` | — | Path to PEM-encoded CA certificate bundle |
