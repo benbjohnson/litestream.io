@@ -227,6 +227,7 @@ Connection pooling reduces latency for subsequent requests Standard retry mode w
         <li><a href="#configuration-file">Configuration File</a></li>
       </ul>
     </li>
+    <li><a href="#region-resolution">Region Resolution</a></li>
     <li><a href="#performance-improvements">Performance Improvements</a>
       <ul>
         <li><a href="#connection-pooling">Connection Pooling</a></li>
@@ -358,7 +359,34 @@ registered via <code>litestream register</code> or opened by the VFS extension):
 </span></span></span><span class="line"><span class="cl"><span class="w">  </span>- <span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l">/var/lib/db</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">replica</span><span class="p">:</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">url</span><span class="p">:</span><span class="w"> </span><span class="l">s3://mybucket/mydb</span><span class="w">
-</span></span></span></code></pre></div><h2 id="performance-improvements">Performance Improvements<a href="#performance-improvements" class="anchor" aria-hidden="true">#</a> </h2>
+</span></span></span></code></pre></div><h2 id="region-resolution">Region Resolution<a href="#region-resolution" class="anchor" aria-hidden="true">#</a> </h2>
+<p><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.21">
+    v0.5.21
+</span>
+ For AWS S3 replicas (without a custom Litestream
+<code>endpoint:</code>), Litestream resolves the region in this order (highest to lowest):</p>
+<ol>
+<li>Explicit replica <code>region:</code> (or inherited global YAML <code>region:</code>) or URL
+<code>?region=</code> query parameter (YAML <code>region:</code> takes precedence over URL
+<code>?region=</code>)</li>
+<li><code>AWS_REGION</code> environment variable</li>
+<li><code>AWS_DEFAULT_REGION</code> environment variable</li>
+<li>Active AWS profile (including <code>[default]</code> in <code>~/.aws/config</code>)</li>
+<li><code>GetBucketLocation</code> fallback (called only when no region is configured; an
+empty bucket location means <code>us-east-1</code>)</li>
+</ol>
+<p>S3-compatible providers with an explicit Litestream <code>endpoint:</code> (<code>endpoint:</code>,
+<code>?endpoint=</code>, or <code>LITESTREAM_S3_ENDPOINT</code>) keep their existing defaults
+(<code>us-east-1</code> when no region is specified). When a region is resolved from
+config, URL, environment variables, or an AWS profile, Litestream does not call
+<code>s3:GetBucketLocation</code>.</p>
+<p>If an S3 bucket is in a different region than your ambient <code>AWS_REGION</code>,
+<code>AWS_DEFAULT_REGION</code>, or active AWS profile, pin <code>region:</code> in YAML or
+<code>?region=</code> in the URL to avoid <code>IncorrectEndpoint</code> errors (or audit and fix
+your config with <code>litestream doctor -check-s3</code> / <code>litestream doctor -fix</code>). See
+the <a href="/guides/s3/#region-resolution">Amazon S3 Region Resolution guide</a> for
+details.</p>
+<h2 id="performance-improvements">Performance Improvements<a href="#performance-improvements" class="anchor" aria-hidden="true">#</a> </h2>
 <h3 id="connection-pooling">Connection Pooling<a href="#connection-pooling" class="anchor" aria-hidden="true">#</a> </h3>
 <p>SDK v2 maintains a pool of HTTP connections, eliminating connection setup
 overhead for subsequent requests. This is especially beneficial during
@@ -382,13 +410,19 @@ may still encounter issues.</p>
 <li>No firewall blocking long-lived connections</li>
 </ul>
 <h3 id="region-detection-issues">Region Detection Issues<a href="#region-detection-issues" class="anchor" aria-hidden="true">#</a> </h3>
-<p>If the SDK can&rsquo;t determine the bucket region:</p>
+<p>If the SDK can&rsquo;t determine the bucket region, or if you encounter
+<code>IncorrectEndpoint</code> / <code>PermanentRedirect</code> errors because the bucket is in a
+different region than your ambient <code>AWS_REGION</code>, <code>AWS_DEFAULT_REGION</code>, or
+active AWS profile:</p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-yaml" data-lang="yaml"><span class="line"><span class="cl"><span class="nt">dbs</span><span class="p">:</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">  </span>- <span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l">/var/lib/db</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">replica</span><span class="p">:</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">url</span><span class="p">:</span><span class="w"> </span><span class="l">s3://mybucket/mydb</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">region</span><span class="p">:</span><span class="w"> </span><span class="l">us-east-1 </span><span class="w"> </span><span class="c"># Explicitly specify</span><span class="w">
-</span></span></span></code></pre></div><h3 id="multipart-upload-failures">Multipart Upload Failures<a href="#multipart-upload-failures" class="anchor" aria-hidden="true">#</a> </h3>
+</span></span></span></code></pre></div><p>You can also run <code>litestream doctor -check-s3</code> to diagnose cross-region
+mismatches or <code>litestream doctor -fix</code> to write discovered <code>region:</code> entries
+into your configuration file.</p>
+<h3 id="multipart-upload-failures">Multipart Upload Failures<a href="#multipart-upload-failures" class="anchor" aria-hidden="true">#</a> </h3>
 <p>For large databases with upload failures:</p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-yaml" data-lang="yaml"><span class="line"><span class="cl"><span class="nt">dbs</span><span class="p">:</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">  </span>- <span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l">/var/lib/db</span><span class="w">
@@ -443,7 +477,7 @@ without modification.</p>
 </footer>
     
     <script src="https://litestream.io/main.f4006b8dd3163d19fa41adf9892089fe185101b404b96884ed2a22ec4e9cb0706759ecdb3f4520a1d37fc5ad7a90a8d90abfb30055a1ff67aefb5b2324355d12.js" integrity="sha512-9ABrjdMWPRn6Qa35iSCJ/hhRAbQEuWiE7Soi7E6csHBnWezbP0UgodN/xa16kKjZCr&#43;zAFWh/2eu&#43;1sjJDVdEg==" crossorigin="anonymous" defer></script>
-  <script src="https://litestream.io/index.min.22f5e88e184a885065780552187419cac4530571af2c828bec64f0bdb24c84ae8e04694dfe458306f36d92e6f218fcb384e39b21a054c1cbc2ba6deed2b390bf.js" integrity="sha512-IvXojhhKiFBleAVSGHQZysRTBXGvLIKL7GTwvbJMhK6OBGlN/kWDBvNtkubyGPyzhOObIaBUwcvCum3u0rOQvw==" crossorigin="anonymous" defer></script>
+  <script src="https://litestream.io/index.min.8725098539b3a8db982ca79c2b5d04aafa8f7484ae91d9eb01c72e9b4a922610a04cf81368f5a514cd0475e7e9a67aa42176f2cc6253d474fc230428f00ff32d.js" integrity="sha512-hyUJhTmzqNuYLKecK10EqvqPdISukdnrAccum0qSJhCgTPgTaPWlFM0EdefppnqkIXbyzGJT1HT8IwQo8A/zLQ==" crossorigin="anonymous" defer></script>
 
   </body>
 </html>

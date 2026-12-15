@@ -220,6 +220,7 @@ Setup Create an IAM user You will need to set up a user with programmatic access
         <li><a href="#configuration-file-usage">Configuration file usage</a></li>
       </ul>
     </li>
+    <li><a href="#region-resolution">Region Resolution</a></li>
     <li><a href="#using-s3-access-points">Using S3 Access Points</a>
       <ul>
         <li><a href="#benefits">Benefits</a></li>
@@ -371,7 +372,42 @@ files exist, while preserving legacy <code>./</code> or <code>/</code> layouts w
 the <a href="/reference/config/#s3-replica">S3 <code>path</code> configuration reference</a> for
 details, including mixed-layout errors and setting <code>path: &quot;.&quot;</code> for <code>./*</code> IAM
 policies.</p>
-<h2 id="using-s3-access-points">Using S3 Access Points<a href="#using-s3-access-points" class="anchor" aria-hidden="true">#</a> </h2>
+<h2 id="region-resolution">Region Resolution<a href="#region-resolution" class="anchor" aria-hidden="true">#</a> </h2>
+<p><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.21">
+    v0.5.21
+</span>
+ For AWS S3 replicas, Litestream resolves the
+bucket region following standard AWS SDK v2 precedence instead of always
+calling <code>GetBucketLocation</code> on startup:</p>
+<ol>
+<li><strong>Explicit Litestream configuration</strong> — replica <code>region:</code> (or inherited
+global YAML <code>region:</code>) or the URL <code>?region=</code> query parameter. An explicit
+replica or inherited global YAML <code>region:</code> overrides <code>?region=</code> in a URL.
+For S3 access point ARNs, the region is extracted from the ARN unless
+overridden by <code>region:</code>.</li>
+<li><strong><code>AWS_REGION</code></strong> environment variable.</li>
+<li><strong><code>AWS_DEFAULT_REGION</code></strong> environment variable.</li>
+<li><strong>Active AWS profile</strong> (including <code>[default]</code> in <code>~/.aws/config</code>).</li>
+<li><strong><code>GetBucketLocation</code> fallback</strong> — called only when no region is configured
+in any of the sources above (an empty bucket location means <code>us-east-1</code>).</li>
+</ol>
+<p>S3-compatible providers with an explicit Litestream <code>endpoint:</code> (via YAML
+<code>endpoint:</code>, URL <code>?endpoint=</code>, or <code>LITESTREAM_S3_ENDPOINT</code>) are unaffected and
+keep their existing default (<code>us-east-1</code> when no region is specified). AWS
+SDK-only endpoint overrides such as <code>AWS_ENDPOINT_URL_S3</code> follow the AWS S3
+precedence above.</p>
+<div class="alert alert-warning d-flex" role="alert">
+  <div class="flex-shrink-1 alert-icon">⚠️</div>
+  <div class="w-100"><strong>Upgrade note for v0.5.21 (cross-region buckets):</strong> If an S3 bucket is in a different region than your ambient <code>AWS_REGION</code>, <code>AWS_DEFAULT_REGION</code>, or active AWS profile (including <code>[default]</code>), Litestream now uses that configured AWS SDK region instead of calling <code>GetBucketLocation</code>, which can fail with <code>IncorrectEndpoint</code> (or <code>PermanentRedirect</code>). Explicitly pin <code>region:</code> in your YAML configuration or <code>?region=</code> in your replica URL.</div>
+</div>
+<p>You can audit your configuration for unpinned or cross-region S3 buckets and
+pin discovered regions in place with <code>litestream doctor</code>:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-sh" data-lang="sh"><span class="line"><span class="cl"><span class="c1"># Check S3 bucket regions and list access</span>
+</span></span><span class="line"><span class="cl">litestream doctor -check-s3
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c1"># Automatically write discovered region: entries into your config file</span>
+</span></span><span class="line"><span class="cl">litestream doctor -fix
+</span></span></code></pre></div><h2 id="using-s3-access-points">Using S3 Access Points<a href="#using-s3-access-points" class="anchor" aria-hidden="true">#</a> </h2>
 <p><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.0">
     v0.5.0
 </span>
@@ -493,7 +529,10 @@ IAM policy:</p>
 </span></span><span class="line"><span class="cl">    <span class="p">]</span>
 </span></span><span class="line"><span class="cl"><span class="p">}</span>
 </span></span></code></pre></div><p>See the <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-points-policies.html">AWS documentation</a>
-for more details on configuring access point and bucket policies.</p>
+for more details on configuring access point and bucket policies. Because the
+region is extracted from the access point ARN (or set explicitly),
+<code>s3:GetBucketLocation</code> can be omitted from the policies above unless you run
+<code>litestream doctor -check-s3</code> or <code>-fix</code>.</p>
 <h3 id="vpc-endpoint-configuration">VPC Endpoint Configuration<a href="#vpc-endpoint-configuration" class="anchor" aria-hidden="true">#</a> </h3>
 <p>To use VPC-only access points, you must configure a VPC Gateway Endpoint for S3
 in your VPC. Gateway endpoints are free and route traffic through the AWS
@@ -597,6 +636,17 @@ replica files. Please replace <code>&lt;BUCKET&gt;</code> with the name of your 
 in your configuration, you can remove <code>s3:DeleteObject</code> from the replication
 policy above and rely on S3 lifecycle rules for file cleanup instead. This
 limits the damage if credentials are compromised.</p>
+<p><code>s3:GetBucketLocation</code> is <strong>optional</strong> whenever a region is explicitly
+configured (<code>region:</code> or <code>?region=</code>), or <span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.21">
+    v0.5.21
+</span>
+
+resolved from the AWS SDK environment or profile (<code>AWS_REGION</code>,
+<code>AWS_DEFAULT_REGION</code>, or <code>~/.aws/config</code>). Omitting <code>s3:GetBucketLocation</code> from
+your replication and restoration policies works with regional SCPs and
+least-privilege IAM policies. Keep <code>s3:GetBucketLocation</code> only if you rely on
+automatic bucket-region discovery (no region configured anywhere) or use
+<code>litestream doctor -check-s3</code> or <code>-fix</code>.</p>
 <h3 id="restoration-policy-read-only">Restoration Policy (Read-Only)<a href="#restoration-policy-read-only" class="anchor" aria-hidden="true">#</a> </h3>
 <p>If you only need to restore databases from existing S3 replicas (without
 creating new replicas), you can use this more restrictive read-only policy:</p>
@@ -712,7 +762,7 @@ configuration reference.</p>
 </footer>
     
     <script src="https://litestream.io/main.f4006b8dd3163d19fa41adf9892089fe185101b404b96884ed2a22ec4e9cb0706759ecdb3f4520a1d37fc5ad7a90a8d90abfb30055a1ff67aefb5b2324355d12.js" integrity="sha512-9ABrjdMWPRn6Qa35iSCJ/hhRAbQEuWiE7Soi7E6csHBnWezbP0UgodN/xa16kKjZCr&#43;zAFWh/2eu&#43;1sjJDVdEg==" crossorigin="anonymous" defer></script>
-  <script src="https://litestream.io/index.min.22f5e88e184a885065780552187419cac4530571af2c828bec64f0bdb24c84ae8e04694dfe458306f36d92e6f218fcb384e39b21a054c1cbc2ba6deed2b390bf.js" integrity="sha512-IvXojhhKiFBleAVSGHQZysRTBXGvLIKL7GTwvbJMhK6OBGlN/kWDBvNtkubyGPyzhOObIaBUwcvCum3u0rOQvw==" crossorigin="anonymous" defer></script>
+  <script src="https://litestream.io/index.min.8725098539b3a8db982ca79c2b5d04aafa8f7484ae91d9eb01c72e9b4a922610a04cf81368f5a514cd0475e7e9a67aa42176f2cc6253d474fc230428f00ff32d.js" integrity="sha512-hyUJhTmzqNuYLKecK10EqvqPdISukdnrAccum0qSJhCgTPgTaPWlFM0EdefppnqkIXbyzGJT1HT8IwQo8A/zLQ==" crossorigin="anonymous" defer></script>
 
   </body>
 </html>

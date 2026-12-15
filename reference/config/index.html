@@ -394,6 +394,22 @@ especially useful in containerized environments, Kubernetes, and secret manageme
 <td>Standard AWS SDK variable for temporary STS/assumed-role credentials; no <code>LITESTREAM_SESSION_TOKEN</code> alias</td>
 </tr>
 <tr>
+<td><code>AWS_REGION</code></td>
+<td>AWS S3 region</td>
+<td><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.21">
+    v0.5.21
+</span>
+ Used for AWS S3 replicas when no replica/global YAML <code>region:</code> or URL <code>?region=</code> is set</td>
+</tr>
+<tr>
+<td><code>AWS_DEFAULT_REGION</code></td>
+<td>AWS S3 fallback region</td>
+<td><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.21">
+    v0.5.21
+</span>
+ Used when <code>AWS_REGION</code> and explicit Litestream region settings are unset</td>
+</tr>
+<tr>
 <td><code>LITESTREAM_ACCESS_KEY_ID</code></td>
 <td>AWS S3 access key</td>
 <td>Sets <code>AWS_ACCESS_KEY_ID</code> if unset; config file takes precedence</td>
@@ -1350,7 +1366,23 @@ same bucket, Litestream returns an error. Set <code>path: &quot;.&quot;</code> e
 policy restricts access to <code>./*</code>.</p>
 </li>
 <li>
-<p><code>region</code>—Specifies the bucket&rsquo;s region. Only used for AWS S3 &amp; Backblaze B2.</p>
+<p><code>region</code>—Specifies the bucket&rsquo;s region (for example, <code>us-east-1</code> or
+<code>eu-west-1</code>). <span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.21">
+    v0.5.21
+</span>
+ For AWS S3 replicas (without a
+custom Litestream <code>endpoint:</code>), Litestream resolves the region in this order:
+explicit replica <code>region:</code> (or inherited global YAML <code>region:</code>) or URL
+<code>?region=</code> (YAML <code>region:</code> overrides URL <code>?region=</code>) &gt; <code>AWS_REGION</code> &gt;
+<code>AWS_DEFAULT_REGION</code> &gt; active AWS profile (including <code>[default]</code> in
+<code>~/.aws/config</code>) &gt; <code>GetBucketLocation</code> fallback (called only when no region
+is configured; an empty location defaults to <code>us-east-1</code>). S3-compatible
+providers with a custom <code>endpoint:</code> keep their existing default (<code>us-east-1</code>
+when <code>region</code> is omitted). When a bucket is in a different region than your
+ambient AWS environment or profile, pin <code>region:</code> explicitly to avoid
+<code>IncorrectEndpoint</code> errors (or audit/fix with <code>litestream doctor -check-s3</code> /
+<code>-fix</code>). See <a href="https://litestream.io/guides/s3/#region-resolution">Region Resolution</a> for
+details.</p>
 </li>
 <li>
 <p><code>endpoint</code>—Specifies the endpoint URL of the S3-compatible service. Only
@@ -1478,6 +1510,12 @@ s3://bucket/path?signPayload=true&amp;requireContentMD5=false
 </tr>
 </thead>
 <tbody>
+<tr>
+<td><code>region</code></td>
+<td>—</td>
+<td>See <code>region</code> above</td>
+<td>AWS S3 or provider region</td>
+</tr>
 <tr>
 <td><code>force-path-style</code></td>
 <td><code>forcePathStyle</code></td>
@@ -2435,7 +2473,7 @@ place.</p>
 </footer>
     
     <script src="https://litestream.io/main.f4006b8dd3163d19fa41adf9892089fe185101b404b96884ed2a22ec4e9cb0706759ecdb3f4520a1d37fc5ad7a90a8d90abfb30055a1ff67aefb5b2324355d12.js" integrity="sha512-9ABrjdMWPRn6Qa35iSCJ/hhRAbQEuWiE7Soi7E6csHBnWezbP0UgodN/xa16kKjZCr&#43;zAFWh/2eu&#43;1sjJDVdEg==" crossorigin="anonymous" defer></script>
-  <script src="https://litestream.io/index.min.22f5e88e184a885065780552187419cac4530571af2c828bec64f0bdb24c84ae8e04694dfe458306f36d92e6f218fcb384e39b21a054c1cbc2ba6deed2b390bf.js" integrity="sha512-IvXojhhKiFBleAVSGHQZysRTBXGvLIKL7GTwvbJMhK6OBGlN/kWDBvNtkubyGPyzhOObIaBUwcvCum3u0rOQvw==" crossorigin="anonymous" defer></script>
+  <script src="https://litestream.io/index.min.8725098539b3a8db982ca79c2b5d04aafa8f7484ae91d9eb01c72e9b4a922610a04cf81368f5a514cd0475e7e9a67aa42176f2cc6253d474fc230428f00ff32d.js" integrity="sha512-hyUJhTmzqNuYLKecK10EqvqPdISukdnrAccum0qSJhCgTPgTaPWlFM0EdefppnqkIXbyzGJT1HT8IwQo8A/zLQ==" crossorigin="anonymous" defer></script>
 
   </body>
 </html>

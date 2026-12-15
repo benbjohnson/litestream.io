@@ -1224,6 +1224,42 @@ from <code>false</code> to <code>true</code>, which resolves most signature issu
 </span></span></span><span class="line"><span class="cl"><span class="w">  </span><span class="nt">url</span><span class="p">:</span><span class="w"> </span><span class="l">s3://bucket/path?sign-payload=true</span><span class="w">
 </span></span></span></code></pre></div></li>
 </ol>
+<h3 id="s3-region-mismatch-errors-v0521">S3 Region Mismatch Errors (v0.5.21+)</h3>
+<p><strong>Error</strong>: <code>IncorrectEndpoint</code> or <code>PermanentRedirect</code> (for example, <code>The specified bucket is in a different region</code>)</p>
+<p><strong>Cause</strong>: <span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.21">
+    v0.5.21
+</span>
+ Litestream resolves AWS S3 regions
+using standard AWS SDK v2 precedence (<code>region:</code> / <code>?region=</code> &gt; <code>AWS_REGION</code> &gt;
+<code>AWS_DEFAULT_REGION</code> &gt; active AWS profile including <code>[default]</code> &gt;
+<code>GetBucketLocation</code>) instead of always calling <code>GetBucketLocation</code> on startup.
+If your bucket is in a different region than your ambient AWS environment or
+<code>~/.aws/config</code> profile, Litestream sends requests to the configured AWS SDK
+region instead of discovering the bucket&rsquo;s region.</p>
+<p><strong>Solution</strong>:</p>
+<ol>
+<li>
+<p>Diagnose unpinned or cross-region S3 replicas and optionally pin discovered
+regions automatically with <code>litestream doctor</code>:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-sh" data-lang="sh"><span class="line"><span class="cl">litestream doctor -check-s3
+</span></span><span class="line"><span class="cl">litestream doctor -fix
+</span></span></code></pre></div></li>
+<li>
+<p>Or explicitly pin <code>region:</code> in your configuration file:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-yaml" data-lang="yaml"><span class="line"><span class="cl"><span class="nt">dbs</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span>- <span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l">/path/to/db.sqlite</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">replica</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">url</span><span class="p">:</span><span class="w"> </span><span class="l">s3://mybucket/path</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">region</span><span class="p">:</span><span class="w"> </span><span class="l">eu-west-1</span><span class="w">
+</span></span></span></code></pre></div></li>
+<li>
+<p>Or specify <code>?region=</code> in the replica URL (when no replica or global YAML
+<code>region:</code> is set):</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-sh" data-lang="sh"><span class="line"><span class="cl">litestream replicate /path/to/db.sqlite <span class="s2">&#34;s3://mybucket/path?region=eu-west-1&#34;</span>
+</span></span></code></pre></div></li>
+</ol>
+<p>See <a href="https://litestream.io/guides/s3/#region-resolution">S3 Region Resolution</a> for the
+full precedence rules and IAM policy notes.</p>
 <h3 id="azure-blob-storage-permission-errors">Azure Blob Storage Permission Errors</h3>
 <p><strong>Error</strong>: <code>AuthorizationPermissionMismatch</code> or <code>no matching backup files available</code></p>
 <p>When using Microsoft Entra ID authentication (Managed Identity, Service Principal, or
@@ -1968,6 +2004,11 @@ forcing a fresh snapshot.</p>
 <td><code>SignatureDoesNotMatch</code></td>
 <td>Unsigned payload (pre-v0.5.5)</td>
 <td>Upgrade to v0.5.5+ or set <code>sign-payload: true</code></td>
+</tr>
+<tr>
+<td><code>IncorrectEndpoint</code> / <code>PermanentRedirect</code> (S3)</td>
+<td>Bucket region differs from ambient AWS region/profile (v0.5.21+)</td>
+<td>Pin <code>region:</code> in YAML or <code>?region=</code> in URL, or run <code>litestream doctor -fix</code></td>
 </tr>
 <tr>
 <td><code>InvalidContentEncoding</code></td>
