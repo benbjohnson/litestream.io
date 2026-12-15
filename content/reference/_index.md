@@ -19,6 +19,7 @@ The `litestream` commands are:
 
 - [`litestream databases`](/reference/databases) — Lists databases specified in config file.
 - [`litestream ltx`](/reference/ltx) — List available LTX files for a database.
+- [`litestream mcp`](/reference/mcp) — Runs a standalone MCP server over stdio or Streamable HTTP.
 - [`litestream replicate`](/reference/replicate) — Runs a server to replicate databases.
 - [`litestream reset`](/reference/reset) — Clears local Litestream state, forcing a fresh snapshot on the next sync.
 - [`litestream restore`](/reference/restore) — Recovers database backup from a replica.
@@ -45,7 +46,7 @@ disabled by default.
 
 ## MCP Server
 
-- [MCP Server](/reference/mcp) — Model Context Protocol integration for AI assistants, enabled via the `replicate` command's `mcp-addr` config setting.
+- [MCP Server](/reference/mcp) — Model Context Protocol integration for AI assistants, available as a standalone `litestream mcp` command (stdio or Streamable HTTP) or embedded in `litestream replicate` via `mcp-addr`.
 
 
 ## VFS Extension

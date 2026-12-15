@@ -49,8 +49,9 @@ Litestream; with an unquoted delimiter, the shell expands them first and
 Litestream reads standard input until EOF, and an empty input parses as an
 empty configuration without an error—in shell pipelines, enable
 `set -o pipefail` so config-generation failures are not silently ignored. When
-using the [MCP server]({{< ref "mcp" >}}), MCP tools shell out to the
-`litestream` CLI and cannot reuse a configuration passed over standard input.
+using the [MCP server]({{< ref "mcp" >}}), MCP tools re-read the configured file
+path on demand and cannot reuse a configuration passed over standard input (and
+`litestream mcp` rejects `-config -` at startup).
 
 ### Variable expansion
 
@@ -367,15 +368,46 @@ When you start Litestream with this setting enabled, you'll see metrics at
 ### MCP (Model Context Protocol)
 
 {{< since version="0.5.0" >}} Litestream includes built-in support for the Model Context Protocol (MCP),
-allowing AI assistants to interact with your databases and replicas. Enable the MCP server
-by setting a bind address:
+allowing AI assistants to interact with your databases and replicas. Enable the
+embedded MCP server alongside `litestream replicate` by setting a bind address:
 
 ```yaml
-mcp-addr: ":3001"
+mcp-addr: "127.0.0.1:3001"
 ```
 
-When enabled, the MCP server will start alongside replication and provide AI tools at
-[http://localhost:3001](http://localhost:3001). See the [MCP command reference]({{< ref "mcp" >}}) for available tools and usage.
+{{< since version="0.5.21" >}} Litestream refuses to bind `mcp-addr` to a
+non-loopback address (such as `:3001` or `0.0.0.0:3001`) unless `mcp-auth-token`
+is configured or `mcp-allow-unauthenticated-remote: true` is explicitly set for
+trusted reverse-proxy deployments. Additional MCP configuration options:
+
+```yaml
+mcp-addr: "0.0.0.0:3001"
+mcp-auth-token: "${LITESTREAM_MCP_TOKEN}"
+mcp-allow-unauthenticated-remote: false
+mcp-allowed-restore-dir: "/var/lib/litestream/restores"
+mcp-allow-daemon-mutations: false
+```
+
+- `mcp-auth-token` {{< since version="0.5.21" >}} — Bearer token required on
+  HTTP requests (`Authorization: Bearer <token>`). If this key is present in
+  YAML, it must be non-empty and contain no whitespace or control characters.
+- `mcp-allow-unauthenticated-remote` {{< since version="0.5.21" >}} — Set to
+  `true` to allow binding a non-loopback `mcp-addr` without `mcp-auth-token`
+  (only when behind a trusted authenticating reverse proxy). Defaults to `false`.
+- `mcp-allowed-restore-dir` {{< since version="0.5.21" >}} — Confines
+  `litestream_restore` output paths to the specified directory tree. Required for
+  `litestream_restore` whenever MCP config is pinned (such as when
+  `mcp-auth-token`, `mcp-allow-unauthenticated-remote`, or a non-loopback bind
+  address is used).
+- `mcp-allow-daemon-mutations` {{< since version="0.5.21" >}} — Set to `true` to
+  enable mutating daemon control tools (`sync`, `start`, `stop`, `register`,
+  `unregister`) over the Unix control socket. Defaults to `false` (read-only
+  `litestream_daemon_list` and `litestream_daemon_info` only).
+
+You can also run a standalone MCP server over stdio or HTTP with
+[`litestream mcp`]({{< ref "mcp" >}}). See the
+[MCP Server reference]({{< ref "mcp" >}}) for available tools, security guards,
+and client setup.
 
 
 ### Logging
@@ -1855,6 +1887,10 @@ description.
 |--------|---------|---------|
 | `addr` | disabled | [Metrics](#metrics) |
 | `mcp-addr` | disabled | [MCP](#mcp-model-context-protocol) |
+| `mcp-auth-token` | empty | [MCP](#mcp-model-context-protocol) |
+| `mcp-allow-unauthenticated-remote` | `false` | [MCP](#mcp-model-context-protocol) |
+| `mcp-allowed-restore-dir` | empty | [MCP](#mcp-model-context-protocol) |
+| `mcp-allow-daemon-mutations` | `false` | [MCP](#mcp-model-context-protocol) |
 | `levels` | `30s`, `5m`, `1h` (L1–L3) | [Compaction levels](#compaction-levels) |
 | `snapshot.interval` | `24h` | [Snapshots](#snapshots) |
 | `snapshot.retention` | `24h` | [Snapshots](#snapshots) |
@@ -1918,7 +1954,7 @@ secret-access-key: ${AWS_SECRET_ACCESS_KEY}
 addr: ":9090"
 
 # MCP server for AI integration — disabled by default
-mcp-addr: ":3001"
+mcp-addr: "127.0.0.1:3001"
 
 # Subcommand to execute — no default; omit to run Litestream alone
 exec: "myapp -config /etc/myapp.conf"

@@ -295,7 +295,7 @@ PRAGMA busy_timeout = 5000;
 lsof -i :3001
 
 # Use a different port in configuration
-mcp-addr: ":3002"
+mcp-addr: "127.0.0.1:3002"
 ```
 
 ## Replication Issues
