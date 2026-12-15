@@ -368,7 +368,10 @@ IAM policy:
 ```
 
 See the [AWS documentation](https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-points-policies.html)
-for more details on configuring access point and bucket policies. {{< since version="0.5.21" >}} Because the region is extracted from the access point ARN (or set explicitly), `s3:GetBucketLocation` can be omitted from the policies above unless you run `litestream doctor -check-s3` or `-fix`.
+for more details on configuring access point and bucket policies. Because the
+region is extracted from the access point ARN (or set explicitly),
+`s3:GetBucketLocation` can be omitted from the policies above unless you run
+`litestream doctor -check-s3` or `-fix`.
 
 ### VPC Endpoint Configuration
 
@@ -469,14 +472,14 @@ in your configuration, you can remove `s3:DeleteObject` from the replication
 policy above and rely on S3 lifecycle rules for file cleanup instead. This
 limits the damage if credentials are compromised.
 
-{{< since version="0.5.21" >}} `s3:GetBucketLocation` is **optional** whenever
-a region is explicitly configured (`region:` or `?region=`) or resolved from
-the AWS SDK environment or profile (`AWS_REGION`, `AWS_DEFAULT_REGION`, or
-`~/.aws/config`). Omitting `s3:GetBucketLocation` from your replication and
-restoration policies works with regional SCPs and least-privilege IAM policies.
-Keep `s3:GetBucketLocation` only if you rely on automatic bucket-region
-discovery (no region configured anywhere) or use `litestream doctor -check-s3`
-or `-fix`.
+`s3:GetBucketLocation` is **optional** whenever a region is explicitly
+configured (`region:` or `?region=`), or {{< since version="0.5.21" >}}
+resolved from the AWS SDK environment or profile (`AWS_REGION`,
+`AWS_DEFAULT_REGION`, or `~/.aws/config`). Omitting `s3:GetBucketLocation` from
+your replication and restoration policies works with regional SCPs and
+least-privilege IAM policies. Keep `s3:GetBucketLocation` only if you rely on
+automatic bucket-region discovery (no region configured anywhere) or use
+`litestream doctor -check-s3` or `-fix`.
 
 ### Restoration Policy (Read-Only)
 
