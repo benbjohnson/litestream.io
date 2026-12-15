@@ -189,6 +189,7 @@ socket: enabled: true # default: false path: /var/run/litestream.sock permission
     <li><a class="docs-link" href="https://litestream.io/reference/sync/">Command: sync</a></li>
     <li><a class="docs-link" href="https://litestream.io/reference/info/">Command: info</a></li>
     <li><a class="docs-link" href="https://litestream.io/reference/list/">Command: list</a></li>
+    <li><a class="docs-link" href="https://litestream.io/reference/monitor/">Command: monitor</a></li>
     <li><a class="docs-link" href="https://litestream.io/reference/reset/">Command: reset</a></li>
     <li><a class="docs-link active" href="https://litestream.io/reference/ipc/">IPC Endpoints</a></li>
     <li><a class="docs-link" href="https://litestream.io/reference/register/">Command: register</a></li>
@@ -218,6 +219,7 @@ socket: enabled: true # default: false path: /var/run/litestream.sock permission
         <li><a href="#post-stop">POST /stop</a></li>
         <li><a href="#get-txid">GET /txid</a></li>
         <li><a href="#post-sync">POST /sync</a></li>
+        <li><a href="#get-monitor">GET /monitor</a></li>
         <li><a href="#get-debugsync-status">GET /debug/sync-status</a></li>
         <li><a href="#debugpprof">/debug/pprof/*</a></li>
       </ul>
@@ -578,6 +580,119 @@ complete.</p>
 </table>
 <p><strong>CLI equivalent:</strong> <code>litestream sync -socket /var/run/litestream.sock /path/to/my.db</code></p>
 <hr>
+<h3 id="get-monitor">GET /monitor<a href="#get-monitor" class="anchor" aria-hidden="true">#</a> </h3>
+<p><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.21">
+    v0.5.21
+</span>
+ Streams real-time replication status events as
+newline-delimited JSON (<code>Content-Type: application/x-ndjson</code>, <code>Cache-Control: no-cache</code>).</p>
+<p>When a client connects, the daemon immediately emits one <code>full</code> snapshot event
+for each managed database. Thereafter, it emits a <code>sync</code> event whenever L0 LTX
+files or gap-repair snapshots are uploaded during replica sync (routine
+compactions and scheduled snapshots do not emit <code>sync</code> events). If a slow client
+overflows its bounded subscriber queue (64 events), the daemon emits a terminal
+<code>overflow</code> event and closes the connection.</p>
+<p><strong>Example:</strong></p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">$ curl -N --unix-socket /var/run/litestream.sock <span class="se">\
+</span></span></span><span class="line"><span class="cl"><span class="se"></span>    http://localhost/monitor
+</span></span><span class="line"><span class="cl"><span class="o">{</span><span class="s2">&#34;type&#34;</span>:<span class="s2">&#34;full&#34;</span>,<span class="s2">&#34;timestamp&#34;</span>:<span class="s2">&#34;2026-12-14T10:30:00Z&#34;</span>,<span class="s2">&#34;database&#34;</span>:<span class="o">{</span><span class="s2">&#34;path&#34;</span>:<span class="s2">&#34;/path/to/my.db&#34;</span>,<span class="s2">&#34;enabled&#34;</span>:true,<span class="s2">&#34;local_txid&#34;</span>:<span class="s2">&#34;0000000000000004&#34;</span>,<span class="s2">&#34;replica_txid&#34;</span>:<span class="s2">&#34;0000000000000004&#34;</span>,<span class="s2">&#34;last_sync_at&#34;</span>:<span class="s2">&#34;2026-12-14T10:29:55Z&#34;</span>,<span class="s2">&#34;status&#34;</span>:<span class="s2">&#34;ok&#34;</span>,<span class="s2">&#34;replica_type&#34;</span>:<span class="s2">&#34;s3&#34;</span>,<span class="s2">&#34;db_size_bytes&#34;</span>:4096,<span class="s2">&#34;wal_size_bytes&#34;</span>:4120<span class="o">}}</span>
+</span></span><span class="line"><span class="cl"><span class="o">{</span><span class="s2">&#34;type&#34;</span>:<span class="s2">&#34;sync&#34;</span>,<span class="s2">&#34;timestamp&#34;</span>:<span class="s2">&#34;2026-12-14T10:30:05Z&#34;</span>,<span class="s2">&#34;database&#34;</span>:<span class="o">{</span><span class="s2">&#34;path&#34;</span>:<span class="s2">&#34;/path/to/my.db&#34;</span>,<span class="s2">&#34;enabled&#34;</span>:true,<span class="s2">&#34;replica_txid&#34;</span>:<span class="s2">&#34;0000000000000005&#34;</span>,<span class="s2">&#34;status&#34;</span>:<span class="s2">&#34;ok&#34;</span><span class="o">}}</span>
+</span></span></code></pre></div><p><strong>Event fields:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>type</code></td>
+<td>string</td>
+<td>Event type: <code>full</code> (initial per-database snapshot), <code>sync</code> (replica upload), or <code>overflow</code> (subscriber queue overflow)</td>
+</tr>
+<tr>
+<td><code>timestamp</code></td>
+<td>string</td>
+<td>Event timestamp in RFC 3339 format</td>
+</tr>
+<tr>
+<td><code>database</code></td>
+<td>object</td>
+<td>Database status payload (present on <code>full</code> and <code>sync</code> events)</td>
+</tr>
+<tr>
+<td><code>error</code></td>
+<td>string</td>
+<td>Error message (present on <code>overflow</code> events)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Database fields (<code>database</code> object):</strong></p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>path</code></td>
+<td>string</td>
+<td>Absolute path to the database file</td>
+</tr>
+<tr>
+<td><code>enabled</code></td>
+<td>boolean</td>
+<td>Whether replication is enabled for the database in the daemon</td>
+</tr>
+<tr>
+<td><code>local_txid</code></td>
+<td>string</td>
+<td>Latest local LTX transaction ID (omitted when unavailable)</td>
+</tr>
+<tr>
+<td><code>replica_txid</code></td>
+<td>string</td>
+<td>Latest transaction ID uploaded to the replica (omitted when unavailable)</td>
+</tr>
+<tr>
+<td><code>last_sync_at</code></td>
+<td>string</td>
+<td>Last successful replica sync time in RFC 3339 format (omitted if never synced)</td>
+</tr>
+<tr>
+<td><code>status</code></td>
+<td>string</td>
+<td>Database status: <code>ok</code>, <code>disabled</code>, <code>error</code>, or <code>initializing</code></td>
+</tr>
+<tr>
+<td><code>sync_lag</code></td>
+<td>number</td>
+<td>Difference between local and replica transaction IDs (omitted when zero)</td>
+</tr>
+<tr>
+<td><code>replica_type</code></td>
+<td>string</td>
+<td>Replica client type, such as <code>s3</code> or <code>file</code> (omitted when unavailable)</td>
+</tr>
+<tr>
+<td><code>db_size_bytes</code></td>
+<td>number</td>
+<td>SQLite database file size in bytes (omitted when unavailable)</td>
+</tr>
+<tr>
+<td><code>wal_size_bytes</code></td>
+<td>number</td>
+<td>SQLite WAL file size in bytes (omitted when unavailable)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>CLI equivalent:</strong> <code>litestream monitor -socket /var/run/litestream.sock</code></p>
+<hr>
 <h3 id="get-debugsync-status">GET /debug/sync-status<a href="#get-debugsync-status" class="anchor" aria-hidden="true">#</a> </h3>
 <p><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.12">
     v0.5.12
@@ -749,10 +864,10 @@ goroutine dumps without running a separate HTTP server.</p>
 
 			<div class="docs-navigation d-flex justify-content-between">
 	
-	<a href="https://litestream.io/reference/list/">
+	<a href="https://litestream.io/reference/monitor/">
 			<div class="card my-1">
 				<div class="card-body py-2">
-					&larr; Command: list
+					&larr; Command: monitor
 				</div>
 			</div>
 		</a>
