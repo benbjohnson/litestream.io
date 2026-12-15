@@ -186,6 +186,40 @@ litestream_compaction_verify_error_count{db="/var/lib/myapp.db"} 0
 ```
 
 
+### litestream_ltx_files
+
+**Type:** Gauge
+
+{{< since version="0.5.21" >}}
+
+Total number of LTX files in the local metadata directory across all compaction
+levels. Updated immediately after each sync that writes WAL frames, and at most
+once every 15 seconds during idle monitor ticks so deletions from background
+retention are reflected without scanning on every tick. The series is removed
+when the database is closed.
+
+```
+litestream_ltx_files{db="/var/lib/myapp.db"} 4
+```
+
+
+### litestream_ltx_bytes
+
+**Type:** Gauge
+
+{{< since version="0.5.21" >}}
+
+Total size of LTX files in the local metadata directory across all compaction
+levels, in bytes. Updated alongside `litestream_ltx_files` after each sync and
+at most once every 15 seconds while idle. Use this metric to monitor local
+metadata disk usage alongside `litestream_db_size` and `litestream_wal_size`.
+The series is removed when the database is closed.
+
+```
+litestream_ltx_bytes{db="/var/lib/myapp.db"} 16384
+```
+
+
 ### litestream_l0_retention_files_total
 
 **Type:** Gauge
@@ -375,6 +409,14 @@ Track database size growth:
 litestream_db_size
 ```
 
+### Local LTX Metadata Usage
+
+Track total local LTX metadata storage in bytes across all replicated databases:
+
+```promql
+sum(litestream_ltx_bytes)
+```
+
 ### Time Since Last Successful Validation
 
 Track seconds elapsed since the last successful validation check for each
@@ -450,4 +492,5 @@ A basic Grafana dashboard can visualize these metrics. Key panels to include:
 - Sync operations per second (`rate(litestream_sync_count[1m])`)
 - Sync error rate (`rate(litestream_sync_error_count[1m])`)
 - Replica bytes transferred (`rate(litestream_replica_operation_bytes[1m])`)
+- Local LTX file count and bytes (`litestream_ltx_files`, `litestream_ltx_bytes`)
 - WAL size (`litestream_wal_size`)
