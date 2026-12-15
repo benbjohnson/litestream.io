@@ -25,6 +25,7 @@ toc: true
 - Check indentation (use spaces, not tabs)
 - Ensure proper nesting of configuration sections
 - Validate string values are properly quoted when containing special characters
+- Run [`litestream doctor`]({{< ref "/reference/doctor" >}}) (v0.5.21+) to detect unrecognized or duplicate YAML keys, legacy `LITESTREAM_*` credential variables, and S3 region configuration issues
 
 ```yaml
 # ❌ Invalid - mixed tabs and spaces
@@ -306,14 +307,20 @@ mcp-addr: ":3002"
 
 **Solution**:
 
-1. Verify AWS credentials are properly configured:
+1. Run [`litestream doctor -check-s3`]({{< ref "/reference/doctor" >}}) (v0.5.21+) to verify S3 region configuration, bucket region mismatches, and live `ListObjectsV2` access:
+
+   ```bash
+   litestream doctor -config /etc/litestream.yml -check-s3
+   ```
+
+2. Verify AWS credentials are properly configured:
 
    ```bash
    # Check AWS credentials
    aws configure list
    ```
 
-2. Ensure IAM permissions include required S3 actions:
+3. Ensure IAM permissions include required S3 actions:
 
    ```json
    {

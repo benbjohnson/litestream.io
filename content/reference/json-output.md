@@ -89,6 +89,49 @@ When no databases are configured, the command emits an empty array (`[]`).
 See also: [Command: databases](/reference/databases)
 
 
+### doctor -json
+
+{{< since version="0.5.21" >}} Outputs a diagnostic report object for the
+inspected configuration file.
+
+```json
+{
+  "config_path": "/etc/litestream.yml",
+  "findings": [
+    {
+      "db_path": "/var/lib/app.db",
+      "replica_type": "s3",
+      "bucket": "mybucket",
+      "status": "ok",
+      "effective_region": "us-west-2",
+      "region_source": "replica",
+      "bucket_region": "us-west-2",
+      "list_access": "ok"
+    }
+  ]
+}
+```
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `config_path` | string | Resolved configuration file path (or `-` for stdin) |
+| `findings` | array | Diagnostic finding objects (`[]` when no findings are reported) |
+| `fixed` | boolean | `true` when `-fix` updated the configuration file; omitted otherwise |
+| `findings[].db_path` | string | Database `path` or `dir`; omitted for general config/environment findings |
+| `findings[].replica_type` | string | Replica client type (for example, `s3` or `file`); omitted for general findings |
+| `findings[].bucket` | string | S3 bucket name; omitted for non-S3 or general findings |
+| `findings[].status` | string | Finding severity: `ok`, `warn`, or `error` |
+| `findings[].effective_region` | string | Effective S3 region resolved for the replica; omitted when unresolved or non-S3 |
+| `findings[].region_source` | string | Region source: `replica`, `global`, `url`, `custom-endpoint-default`, `AWS_REGION`, `AWS_DEFAULT_REGION`, `aws-profile:<name>`, or `bucket-discovery` |
+| `findings[].bucket_region` | string | Actual bucket region returned by S3 under `-check-s3`; omitted otherwise |
+| `findings[].list_access` | string | `ListObjectsV2` check result under `-check-s3`: `ok`, `error`, or `skipped`; omitted without `-check-s3` |
+| `findings[].message` | string | Human-readable diagnostic message; omitted when none |
+| `findings[].suggestion` | string | Suggested remediation; omitted when none |
+| `findings[].fixed` | boolean | `true` when `-fix` pinned this replica's region; omitted otherwise |
+
+See also: [Command: doctor](/reference/doctor)
+
+
 ### info -json
 
 {{< since version="0.5.12" >}} Outputs daemon process information from the
@@ -305,6 +348,7 @@ See also: [Command: sync](/reference/sync)
 ## See Also
 
 - [Command: databases](/reference/databases) — List databases from config file
+- [Command: doctor](/reference/doctor) — Diagnose S3 region, YAML key, and credential env var issues
 - [Command: info](/reference/info) — Show daemon information
 - [Command: list](/reference/list) — List databases managed by the daemon
 - [Command: ltx](/reference/ltx) — List LTX files for a database
