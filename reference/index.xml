@@ -48,7 +48,7 @@
       <link>https://litestream.io/reference/mcp/</link>
       <pubDate>Thu, 04 Dec 2025 00:00:00 +0000</pubDate>
       <guid>https://litestream.io/reference/mcp/</guid>
-      <description>Litestream includes a built-in Model Context Protocol (MCP) server, allowing AI assistants like Claude, Copilot, Cursor, and others to interact with Litestream databases and replicas through a standardized HTTP API.&#xA;There is no litestream mcp subcommand. The MCP server runs as part of the replicate command and is enabled by setting mcp-addr in the configuration file.&#xA;Overview v0.5.0 The Model Context Protocol (MCP) is an open standard that enables AI applications to connect with external systems.</description>
+      <description>Litestream includes a built-in Model Context Protocol (MCP) server, allowing AI assistants like Claude, Copilot, Cursor, and others to interact with Litestream databases, replicas, and running daemons.&#xA;You can run the MCP server in two ways:&#xA;Standalone command (litestream mcp) v0.5.21 — Runs over standard I/O (stdio, default) for direct integration with local AI clients, or over stateless Streamable HTTP when -addr is set. Embedded in litestream replicate v0.5.0 — Starts a Streamable HTTP MCP server alongside replication when mcp-addr is configured in your configuration file.</description>
     </item>
     <item>
       <title>Command: replicate</title>

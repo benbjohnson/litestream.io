@@ -231,6 +231,7 @@ about the options available and different modes of operation.</p>
 <li><a href="/reference/databases"><code>litestream databases</code></a> — Lists databases specified in config file.</li>
 <li><a href="/reference/doctor"><code>litestream doctor</code></a> — Inspects configuration for S3 region risks, YAML key errors, and legacy credential env vars.</li>
 <li><a href="/reference/ltx"><code>litestream ltx</code></a> — List available LTX files for a database.</li>
+<li><a href="/reference/mcp"><code>litestream mcp</code></a> — Runs a standalone MCP server over stdio or Streamable HTTP.</li>
 <li><a href="/reference/replicate"><code>litestream replicate</code></a> — Runs a server to replicate databases.</li>
 <li><a href="/reference/reset"><code>litestream reset</code></a> — Clears local Litestream state, forcing a fresh snapshot on the next sync.</li>
 <li><a href="/reference/restore"><code>litestream restore</code></a> — Recovers database backup from a replica.</li>
@@ -255,7 +256,7 @@ disabled by default.</p>
 </ul>
 <h2 id="mcp-server">MCP Server<a href="#mcp-server" class="anchor" aria-hidden="true">#</a> </h2>
 <ul>
-<li><a href="/reference/mcp">MCP Server</a> — Model Context Protocol integration for AI assistants, enabled via the <code>replicate</code> command&rsquo;s <code>mcp-addr</code> config setting.</li>
+<li><a href="/reference/mcp">MCP Server</a> — Model Context Protocol integration for AI assistants, available as a standalone <code>litestream mcp</code> command (stdio or Streamable HTTP) or embedded in <code>litestream replicate</code> via <code>mcp-addr</code>.</li>
 </ul>
 <h2 id="vfs-extension">VFS Extension<a href="#vfs-extension" class="anchor" aria-hidden="true">#</a> </h2>
 <ul>
@@ -286,7 +287,7 @@ disabled by default.</p>
 </footer>
     
     <script src="https://litestream.io/main.f4006b8dd3163d19fa41adf9892089fe185101b404b96884ed2a22ec4e9cb0706759ecdb3f4520a1d37fc5ad7a90a8d90abfb30055a1ff67aefb5b2324355d12.js" integrity="sha512-9ABrjdMWPRn6Qa35iSCJ/hhRAbQEuWiE7Soi7E6csHBnWezbP0UgodN/xa16kKjZCr&#43;zAFWh/2eu&#43;1sjJDVdEg==" crossorigin="anonymous" defer></script>
-  <script src="https://litestream.io/index.min.8725098539b3a8db982ca79c2b5d04aafa8f7484ae91d9eb01c72e9b4a922610a04cf81368f5a514cd0475e7e9a67aa42176f2cc6253d474fc230428f00ff32d.js" integrity="sha512-hyUJhTmzqNuYLKecK10EqvqPdISukdnrAccum0qSJhCgTPgTaPWlFM0EdefppnqkIXbyzGJT1HT8IwQo8A/zLQ==" crossorigin="anonymous" defer></script>
+  <script src="https://litestream.io/index.min.7bd622f5d20fda75a974fa92fce16685b3f07715428fe2253ae1bb2e6bfce148bcf1374bb79e8a80ccd7ed080f67168b7d5e44450213537f3f8577b924b14cf3.js" integrity="sha512-e9Yi9dIP2nWpdPqS/OFmhbPwdxVCj&#43;IlOuG7Lmv84Ui88TdLt56KgMzX7QgPZxaLfV5ERQITU38/hXe5JLFM8w==" crossorigin="anonymous" defer></script>
 
   </body>
 </html>
