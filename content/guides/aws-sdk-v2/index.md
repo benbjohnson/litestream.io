@@ -141,6 +141,33 @@ dbs:
       url: s3://mybucket/mydb
 ```
 
+## Region Resolution
+
+{{< since version="0.5.21" >}} For AWS S3 replicas (without a custom Litestream
+`endpoint:`), Litestream resolves the region in this order (highest to lowest):
+
+1. Explicit replica `region:` (or inherited global YAML `region:`) or URL
+   `?region=` query parameter (YAML `region:` takes precedence over URL
+   `?region=`)
+2. `AWS_REGION` environment variable
+3. `AWS_DEFAULT_REGION` environment variable
+4. Active AWS profile (including `[default]` in `~/.aws/config`)
+5. `GetBucketLocation` fallback (called only when no region is configured; an
+   empty bucket location means `us-east-1`)
+
+S3-compatible providers with an explicit Litestream `endpoint:` (`endpoint:`,
+`?endpoint=`, or `LITESTREAM_S3_ENDPOINT`) keep their existing defaults
+(`us-east-1` when no region is specified). When a region is resolved from
+config, URL, environment variables, or an AWS profile, Litestream does not call
+`s3:GetBucketLocation`.
+
+If an S3 bucket is in a different region than your ambient `AWS_REGION`,
+`AWS_DEFAULT_REGION`, or active AWS profile, pin `region:` in YAML or
+`?region=` in the URL to avoid `IncorrectEndpoint` errors (or audit and fix
+your config with `litestream doctor -check-s3` / `litestream doctor -fix`). See
+the [Amazon S3 Region Resolution guide](/guides/s3/#region-resolution) for
+details.
+
 ## Performance Improvements
 
 ### Connection Pooling
@@ -176,7 +203,10 @@ If you see timeout errors, verify:
 
 ### Region Detection Issues
 
-If the SDK can't determine the bucket region:
+If the SDK can't determine the bucket region, or if you encounter
+`IncorrectEndpoint` / `PermanentRedirect` errors because the bucket is in a
+different region than your ambient `AWS_REGION`, `AWS_DEFAULT_REGION`, or
+active AWS profile:
 
 ```yaml
 dbs:
@@ -185,6 +215,10 @@ dbs:
       url: s3://mybucket/mydb
       region: us-east-1  # Explicitly specify
 ```
+
+You can also run `litestream doctor -check-s3` to diagnose cross-region
+mismatches or `litestream doctor -fix` to write discovered `region:` entries
+into your configuration file.
 
 ### Multipart Upload Failures
 
