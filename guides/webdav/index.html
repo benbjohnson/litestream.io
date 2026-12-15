@@ -210,6 +210,7 @@ Usage Command line usage You can specify your WebDAV replica using a replica URL
       <ul>
         <li><a href="#command-line-usage">Command line usage</a></li>
         <li><a href="#configuration-file-usage">Configuration file usage</a></li>
+        <li><a href="#request-timeout">Request timeout</a></li>
       </ul>
     </li>
     <li><a href="#url-schemes">URL schemes</a></li>
@@ -278,7 +279,24 @@ file</a>. You can configure a replica for your database using the <code>url</cod
 </span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">webdav-username</span><span class="p">:</span><span class="w"> </span><span class="l">${WEBDAV_USERNAME}</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">webdav-password</span><span class="p">:</span><span class="w"> </span><span class="l">${WEBDAV_PASSWORD}</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">path</span><span class="p">:</span><span class="w">            </span><span class="l">/litestream/backups</span><span class="w">
-</span></span></span></code></pre></div><h2 id="url-schemes">URL schemes<a href="#url-schemes" class="anchor" aria-hidden="true">#</a> </h2>
+</span></span></span></code></pre></div><h3 id="request-timeout">Request timeout<a href="#request-timeout" class="anchor" aria-hidden="true">#</a> </h3>
+<p><span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.21">
+    v0.5.21
+</span>
+ WebDAV replicas use a default HTTP client timeout
+of <code>30s</code>. For larger LTX uploads or downloads over slower links, you can
+increase the timeout using the <code>timeout</code> replica option in your configuration
+file:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-yaml" data-lang="yaml"><span class="line"><span class="cl"><span class="nt">dbs</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span>- <span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l">/path/to/local/db</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">replica</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">url</span><span class="p">:</span><span class="w">     </span><span class="l">webdavs://USER:PASSWORD@HOST/PATH</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">timeout</span><span class="p">:</span><span class="w"> </span><span class="l">5m</span><span class="w">
+</span></span></span></code></pre></div><p>The <code>timeout</code> option also works with expanded WebDAV configuration fields
+(<code>type: webdav</code> and <code>webdav-url</code>). It is only supported in the YAML
+configuration file—it cannot be set as a URL query parameter on the command
+line.</p>
+<h2 id="url-schemes">URL schemes<a href="#url-schemes" class="anchor" aria-hidden="true">#</a> </h2>
 <p>WebDAV replicas support two URL schemes:</p>
 <ul>
 <li><code>webdav://</code> — HTTP (not recommended for production)</li>
@@ -356,6 +374,13 @@ and firewall rules</li>
 for details</li>
 <li><strong>TLS/SSL errors</strong> — Ensure the server certificate is valid; use <code>webdavs://</code>
 for HTTPS</li>
+<li><strong>Timeout errors (<code>Client.Timeout exceeded</code>)</strong> — <span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.21">
+    v0.5.21
+</span>
+
+Increase the replica <code>timeout</code> setting in your YAML configuration file (the
+default is <code>30s</code>) when uploading or downloading large LTX files over slow
+links</li>
 </ul>
 <h3 id="testing-connectivity">Testing connectivity<a href="#testing-connectivity" class="anchor" aria-hidden="true">#</a> </h3>
 <p>You can test WebDAV connectivity using curl:</p>
