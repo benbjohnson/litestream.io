@@ -1590,6 +1590,10 @@ The following settings are specific to WebDAV replicas:
 - `webdav-username`—Username for HTTP Basic authentication
 - `webdav-password`—Password for HTTP Basic authentication
 - `path`—Remote path where replica files will be stored
+- `timeout`—{{< since version="0.5.21" >}} HTTP client timeout for WebDAV
+  requests (default: `30s`). Increase this for larger LTX uploads or downloads
+  over slow links. Configuration file only (not supported as a URL query
+  parameter)
 
 **URL Schemes:**
 

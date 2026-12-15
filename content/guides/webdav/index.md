@@ -77,6 +77,26 @@ dbs:
       path:            /litestream/backups
 ```
 
+### Request timeout
+
+{{< since version="0.5.21" >}} WebDAV replicas use a default HTTP client timeout
+of `30s`. For larger LTX uploads or downloads over slower links, you can
+increase the timeout using the `timeout` replica option in your configuration
+file:
+
+```yaml
+dbs:
+  - path: /path/to/local/db
+    replica:
+      url:     webdavs://USER:PASSWORD@HOST/PATH
+      timeout: 5m
+```
+
+The `timeout` option also works with expanded WebDAV configuration fields
+(`type: webdav` and `webdav-url`). It is only supported in the YAML
+configuration file—it cannot be set as a URL query parameter on the command
+line.
+
 
 ## URL schemes
 
@@ -189,6 +209,10 @@ Litestream.
   for details
 - **TLS/SSL errors** — Ensure the server certificate is valid; use `webdavs://`
   for HTTPS
+- **Timeout errors (`Client.Timeout exceeded`)** — {{< since version="0.5.21" >}}
+  Increase the replica `timeout` setting in your YAML configuration file (the
+  default is `30s`) when uploading or downloading large LTX files over slow
+  links
 
 ### Testing connectivity
 
