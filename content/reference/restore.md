@@ -87,9 +87,13 @@ litestream restore [arguments] REPLICA_URL
     Maximum wait for SQLite database locks in follow mode.
     Defaults to 5s.
 
+-exec CMD
+    Executes a subcommand after initial restore completes.
+    This flag implies -f and litestream exits when the child exits.
+
 -dry-run
     Print the restore plan without writing any files.
-    Incompatible with -f.
+    Incompatible with -f and -exec.
 
 -force
     Overwrite an existing output database and SQLite sidecar files.
@@ -211,8 +215,15 @@ The `-if-replica-exists` flag works alongside other restore flags:
 - **-if-db-not-exists**: Combined with `-if-replica-exists`, you can create
   truly idempotent restore operations that succeed whether the database exists,
   doesn't exist, or has no backups available
-- **-timestamp**: When used with point-in-time restore, the flag will succeed
-  gracefully if no backups exist at the specified timestamp
+- **-timestamp**: {{< since version="0.5.21" >}} When used with point-in-time
+  restore, `-if-replica-exists` exits with code 0 (and logs `"no matching backups found"`)
+  if the replica has no backups at all. If backups exist in the replica but the
+  requested `-timestamp` falls outside the available backup time range, `restore`
+  still fails with a `timestamp does not exist` error. When combined with
+  `-dry-run`, `-if-replica-exists` does not suppress the error.
+- **-exec**: {{< since version="0.5.21" >}} When `-if-replica-exists` or
+  `-if-db-not-exists` skips the restore, the `-exec` subprocess is not started
+  and `restore` exits with code 0.
 
 ### Important Notes
 
@@ -409,6 +420,43 @@ configure read-only consumers as follows:
 
 {{< alert icon="⚠️" text="On Unix systems, SQLite's VFS shares a single process-wide <code>SHARED</code> lock across connections within the same process. Continuously overlapping read transactions in one process can starve exclusive lock acquisition and trigger <code>-follow-lock-timeout</code> even when individual queries are short." >}}
 
+### Running a Subprocess with -exec
+
+{{< since version="0.5.21" >}} The `-exec` flag launches a read-replica
+subprocess automatically after the initial restore (or crash-recovery resume)
+completes, right before the follow polling loop begins. Passing `-exec` implies
+`-f` (follow mode), so you do not need to pass `-f` separately. Because it
+implies follow mode, `-exec` cannot be combined with `-txid`, `-timestamp`, or
+`-dry-run`.
+
+The command string passed to `-exec` is parsed using shell-style word splitting
+(supporting quoted arguments); an empty command returns an error.
+
+#### Subprocess Lifecycle
+
+- **Environment and I/O:** The child process inherits Litestream's environment
+  and writes to Litestream's stdout and stderr.
+- **Child exit:** When the child process exits, Litestream stops the follow loop
+  and exits. If the child exits with a non-zero status (not caused by an
+  expected forwarded signal), Litestream propagates the exit error.
+- **Follow failure:** If follow mode fails (for example, applying updates fails
+  or `-follow-lock-timeout` is exceeded), Litestream cancels the subprocess
+  context, waits for the child to exit, and returns the restore error.
+- **Skip paths:** If `-if-db-not-exists` skips because the database already
+  exists, or `-if-replica-exists` skips because no matching backups are found,
+  Litestream exits with code 0 without starting the subprocess.
+
+#### Signal Handling
+
+- **First signal:** OS signals (`SIGINT`, `SIGTERM`) are forwarded directly to
+  the child process while follow mode stays active until the child exits
+  gracefully. If a signal arrives during the initial restore before the child
+  starts, the restore is canceled immediately.
+- **Second signal:** A second OS signal triggers a forced shutdown, canceling
+  the subprocess context to terminate the child process immediately.
+- **Clean signal exit:** If the child exits due to a forwarded signal (or
+  `SIGKILL` during forced shutdown), Litestream exits cleanly with code 0.
+
 ### Fail-Fast Error Handling and Supervision
 
 {{< since version="0.5.20" >}} Follow mode fails fast and exits with a non-zero
@@ -534,6 +582,16 @@ mode waits for active readers to release SQLite locks before exiting:
 
 ```
 $ litestream restore -f -follow-interval 5s -follow-lock-timeout 10s -o /tmp/read-replica.db s3://mybkt/db
+```
+
+### Follow mode with -exec
+
+{{< since version="0.5.21" >}} Restore a read-only replica, launch a subprocess
+once the initial restore completes, and keep the database up to date in follow
+mode (`-exec` implies `-f`):
+
+```
+$ litestream restore -exec "my-app --readonly" -o /tmp/read-replica.db s3://mybkt/db
 ```
 
 ### Dry run
