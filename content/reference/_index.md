@@ -18,6 +18,7 @@ about the options available and different modes of operation.
 The `litestream` commands are:
 
 - [`litestream databases`](/reference/databases) — Lists databases specified in config file.
+- [`litestream doctor`](/reference/doctor) — Inspects configuration for S3 region risks, YAML key errors, and legacy credential env vars.
 - [`litestream ltx`](/reference/ltx) — List available LTX files for a database.
 - [`litestream replicate`](/reference/replicate) — Runs a server to replicate databases.
 - [`litestream reset`](/reference/reset) — Clears local Litestream state, forcing a fresh snapshot on the next sync.
