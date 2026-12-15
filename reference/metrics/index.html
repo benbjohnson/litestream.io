@@ -223,6 +223,8 @@ Database Metrics These metrics track the state and operations of each replicated
         <li><a href="#litestream_checkpoint_error_count">litestream_checkpoint_error_count</a></li>
         <li><a href="#litestream_checkpoint_seconds">litestream_checkpoint_seconds</a></li>
         <li><a href="#litestream_compaction_verify_error_count">litestream_compaction_verify_error_count</a></li>
+        <li><a href="#litestream_ltx_files">litestream_ltx_files</a></li>
+        <li><a href="#litestream_ltx_bytes">litestream_ltx_bytes</a></li>
         <li><a href="#litestream_l0_retention_files_total">litestream_l0_retention_files_total</a></li>
       </ul>
     </li>
@@ -247,6 +249,7 @@ Database Metrics These metrics track the state and operations of each replicated
         <li><a href="#sync-error-rate">Sync Error Rate</a></li>
         <li><a href="#data-transfer-rate">Data Transfer Rate</a></li>
         <li><a href="#database-growth">Database Growth</a></li>
+        <li><a href="#local-ltx-metadata-usage">Local LTX Metadata Usage</a></li>
         <li><a href="#time-since-last-successful-validation">Time Since Last Successful Validation</a></li>
       </ul>
     </li>
@@ -345,6 +348,30 @@ litestream_checkpoint_error_count{db=&#34;/var/lib/myapp.db&#34;,mode=&#34;TRUNC
 integrity after compacting LTX files—any non-zero growth indicates a
 verification failure that should be investigated.</p>
 <pre tabindex="0"><code>litestream_compaction_verify_error_count{db=&#34;/var/lib/myapp.db&#34;} 0
+</code></pre><h3 id="litestream_ltx_files">litestream_ltx_files<a href="#litestream_ltx_files" class="anchor" aria-hidden="true">#</a> </h3>
+<p><strong>Type:</strong> Gauge</p>
+<span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.21">
+    v0.5.21
+</span>
+
+<p>Total number of LTX files in the local metadata directory across all compaction
+levels. Updated immediately after each sync that writes WAL frames, and at most
+once every 15 seconds during idle monitor ticks so deletions from background
+retention are reflected without scanning on every tick. The series is removed
+when the database is closed.</p>
+<pre tabindex="0"><code>litestream_ltx_files{db=&#34;/var/lib/myapp.db&#34;} 4
+</code></pre><h3 id="litestream_ltx_bytes">litestream_ltx_bytes<a href="#litestream_ltx_bytes" class="anchor" aria-hidden="true">#</a> </h3>
+<p><strong>Type:</strong> Gauge</p>
+<span class="badge badge-info litestream-version" title="This feature has been available since Litestream v0.5.21">
+    v0.5.21
+</span>
+
+<p>Total size of LTX files in the local metadata directory across all compaction
+levels, in bytes. Updated alongside <code>litestream_ltx_files</code> after each sync and
+at most once every 15 seconds while idle. Use this metric to monitor local
+metadata disk usage alongside <code>litestream_db_size</code> and <code>litestream_wal_size</code>.
+The series is removed when the database is closed.</p>
+<pre tabindex="0"><code>litestream_ltx_bytes{db=&#34;/var/lib/myapp.db&#34;} 16384
 </code></pre><h3 id="litestream_l0_retention_files_total">litestream_l0_retention_files_total<a href="#litestream_l0_retention_files_total" class="anchor" aria-hidden="true">#</a> </h3>
 <p><strong>Type:</strong> Gauge
 <strong>Labels:</strong> <code>db</code>, <code>status</code></p>
@@ -460,6 +487,9 @@ startup, and is <code>0</code> if no check has succeeded since it appeared.</p>
 </span></span></span></code></pre></div><h3 id="database-growth">Database Growth<a href="#database-growth" class="anchor" aria-hidden="true">#</a> </h3>
 <p>Track database size growth:</p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-promql" data-lang="promql"><span class="line"><span class="cl"><span class="nv">litestream_db_size</span><span class="w">
+</span></span></span></code></pre></div><h3 id="local-ltx-metadata-usage">Local LTX Metadata Usage<a href="#local-ltx-metadata-usage" class="anchor" aria-hidden="true">#</a> </h3>
+<p>Track total local LTX metadata storage in bytes across all replicated databases:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-promql" data-lang="promql"><span class="line"><span class="cl"><span class="k">sum</span><span class="o">(</span><span class="nv">litestream_ltx_bytes</span><span class="o">)</span><span class="w">
 </span></span></span></code></pre></div><h3 id="time-since-last-successful-validation">Time Since Last Successful Validation<a href="#time-since-last-successful-validation" class="anchor" aria-hidden="true">#</a> </h3>
 <p>Track seconds elapsed since the last successful validation check for each
 database and compaction level (after at least one check has succeeded):</p>
@@ -522,6 +552,7 @@ database and compaction level (after at least one check has succeeded):</p>
 <li>Sync operations per second (<code>rate(litestream_sync_count[1m])</code>)</li>
 <li>Sync error rate (<code>rate(litestream_sync_error_count[1m])</code>)</li>
 <li>Replica bytes transferred (<code>rate(litestream_replica_operation_bytes[1m])</code>)</li>
+<li>Local LTX file count and bytes (<code>litestream_ltx_files</code>, <code>litestream_ltx_bytes</code>)</li>
 <li>WAL size (<code>litestream_wal_size</code>)</li>
 </ul>
 
