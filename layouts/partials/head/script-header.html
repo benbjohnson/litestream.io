@@ -1,22 +1,40 @@
 <script>
   (function () {
-    var pref = 'system';
-    try {
-      var stored = localStorage.getItem('theme');
-      if (stored === 'light' || stored === 'dark' || stored === 'amoled' || stored === 'system') {
-        pref = stored;
+    const VALID = ['system', 'light', 'dark'];
+    const mq = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+    let pref = 'system';
+
+    function readStored() {
+      try {
+        const stored = localStorage.getItem('theme');
+        if (VALID.includes(stored)) return stored;
+      } catch (e) {}
+      return 'system';
+    }
+
+    function apply(next, persist) {
+      pref = VALID.includes(next) ? next : 'system';
+      if (persist) {
+        try {
+          if (pref === 'system') localStorage.removeItem('theme');
+          else localStorage.setItem('theme', pref);
+        } catch (e) {}
       }
-    } catch (e) {}
-    var resolved = pref;
-    if (pref === 'system') {
-      resolved = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      const resolved = pref === 'system' ? (mq && mq.matches ? 'dark' : 'light') : pref;
+      const root = document.documentElement;
+      root.setAttribute('data-theme-pref', pref);
+      root.setAttribute('data-theme', resolved);
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', resolved === 'dark' ? '#000000' : '#ffffff');
+      return resolved;
     }
-    var root = document.documentElement;
-    root.setAttribute('data-theme-pref', pref);
-    root.setAttribute('data-theme', resolved);
-    var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) {
-      meta.setAttribute('content', resolved === 'amoled' ? '#000000' : resolved === 'dark' ? '#0d1117' : '#ffffff');
-    }
+
+    window.lsTheme = {
+      get: function () { return pref; },
+      set: function (next) { return apply(next, true); },
+      sync: function () { return apply(pref, false); },
+      reload: function () { return apply(readStored(), false); },
+    };
+    apply(readStored(), false);
   })();
 </script>
