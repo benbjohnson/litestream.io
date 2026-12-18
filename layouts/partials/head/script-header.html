@@ -1,0 +1,22 @@
+<script>
+  (function () {
+    var pref = 'system';
+    try {
+      var stored = localStorage.getItem('theme');
+      if (stored === 'light' || stored === 'dark' || stored === 'amoled' || stored === 'system') {
+        pref = stored;
+      }
+    } catch (e) {}
+    var resolved = pref;
+    if (pref === 'system') {
+      resolved = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+    var root = document.documentElement;
+    root.setAttribute('data-theme-pref', pref);
+    root.setAttribute('data-theme', resolved);
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute('content', resolved === 'amoled' ? '#000000' : resolved === 'dark' ? '#0d1117' : '#ffffff');
+    }
+  })();
+</script>

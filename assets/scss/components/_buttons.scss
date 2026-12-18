@@ -4,7 +4,21 @@
 }
 
 #mode {
-  margin-right: 1.25rem;
+  margin-right: 0;
+}
+
+.navbar .theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  padding: $nav-link-padding-y 0;
+  line-height: 1;
+}
+
+.social-nav .nav-link {
+  display: inline-flex;
+  align-items: center;
 }
 
 .btn-link:focus {
@@ -17,12 +31,12 @@
 }
 
 @include media-breakpoint-up(md) {
-  #mode {
-    margin-right: 0.5rem;
-  }
-
   .navbar .btn-link {
     padding: 0.5625em 0.25rem 0.5rem 0.125rem;
+  }
+
+  .navbar .theme-toggle {
+    padding: $nav-link-padding-y $navbar-nav-link-padding-x;
   }
 }
 
@@ -32,22 +46,6 @@
 
 .navbar .btn-link:active {
   color: $navbar-light-active-color;
-}
-
-body .toggle-dark {
-  display: block;
-}
-
-body .toggle-light {
-  display: none;
-}
-
-body.dark .toggle-light {
-  display: block;
-}
-
-body.dark .toggle-dark {
-  display: none;
 }
 
 .btn-clipboard {
