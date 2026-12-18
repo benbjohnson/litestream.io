@@ -3,18 +3,13 @@
   padding: 0.4375rem 0;
 }
 
-.social-nav .nav-link {
-  display: inline-flex;
-  align-items: center;
-}
-
 .navbar .theme-toggle {
-  justify-content: center;
   background: transparent;
   border: 0;
   border-radius: $border-radius;
-  padding: $nav-link-padding-y 0.375rem;
-  line-height: 1;
+  padding: $nav-link-padding-y 0;
+  font-size: inherit;
+  line-height: inherit;
   cursor: pointer;
 }
 
@@ -39,7 +34,8 @@
   }
 
   .navbar .social-nav .nav-item:first-child .theme-toggle {
-    padding-left: 0.375rem;
+    padding-right: $navbar-nav-link-padding-x;
+    padding-left: $navbar-nav-link-padding-x;
   }
 }
 

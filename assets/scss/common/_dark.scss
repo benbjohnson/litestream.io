@@ -46,8 +46,6 @@ html:not([data-theme]) .theme-picker {
 
 .theme-picker {
   position: relative;
-  display: flex;
-  align-items: center;
 }
 
 .theme-icon {
@@ -58,7 +56,7 @@ html:not([data-theme-pref]) .theme-icon-system,
 html[data-theme-pref="system"] .theme-icon-system,
 html[data-theme-pref="light"] .theme-icon-light,
 html[data-theme-pref="dark"] .theme-icon-dark {
-  display: block;
+  display: inline-block;
 }
 
 .theme-menu {

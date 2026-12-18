@@ -52,8 +52,7 @@
   }
 
   if (toggleButton && menu && options.length > 0 && theme) {
-    toggleButton.addEventListener('click', (event) => {
-      event.stopPropagation();
+    toggleButton.addEventListener('click', () => {
       setMenuOpen(menu.hidden);
     });
 
