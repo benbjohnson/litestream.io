@@ -1,15 +1,86 @@
-document.getElementById('mode').addEventListener('click', () => {
+(() => {
+  const theme = window.lsTheme;
+  const toggleButton = document.getElementById('mode');
+  const menu = document.getElementById('theme-menu');
+  const options = menu ? Array.from(menu.querySelectorAll('[data-theme-value]')) : [];
+  const LABELS = {
+    system: 'System',
+    light: 'Light',
+    dark: 'Dark',
+  };
+  const mediaQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
-  document.body.classList.toggle('dark');
-  localStorage.setItem('theme', document.body.classList.contains('dark') ? 'dark' : 'light');
+  function syncUI() {
+    if (!theme) return;
+    const pref = theme.get();
+    if (toggleButton) {
+      const label = `Color theme: ${LABELS[pref] || 'System'}`;
+      toggleButton.setAttribute('aria-label', label);
+      toggleButton.setAttribute('title', label);
+    }
+    options.forEach((option) => {
+      const active = option.getAttribute('data-theme-value') === pref;
+      option.setAttribute('aria-pressed', active ? 'true' : 'false');
+      option.classList.toggle('is-active', active);
+    });
+  }
 
-});
+  function setMenuOpen(open) {
+    if (!toggleButton || !menu) return;
+    menu.hidden = !open;
+    toggleButton.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
 
-if (localStorage.getItem('theme') === 'dark') {
+  syncUI();
 
-  document.body.classList.add('dark');
+  if (mediaQuery && mediaQuery.addEventListener && theme) {
+    mediaQuery.addEventListener('change', () => {
+      if (theme.get() === 'system') {
+        theme.sync();
+        syncUI();
+      }
+    });
+  }
 
-}
+  if (theme) {
+    window.addEventListener('storage', (event) => {
+      if (event.key === 'theme' || event.key === null) {
+        theme.reload();
+        syncUI();
+      }
+    });
+  }
+
+  if (toggleButton && menu && options.length > 0 && theme) {
+    toggleButton.addEventListener('click', () => {
+      setMenuOpen(menu.hidden);
+    });
+
+    menu.addEventListener('click', (event) => {
+      const option = event.target.closest('[data-theme-value]');
+      if (!option) return;
+      theme.set(option.getAttribute('data-theme-value'));
+      syncUI();
+      setMenuOpen(false);
+      toggleButton.focus();
+    });
+
+    const closeOnOutside = (event) => {
+      if (!menu.hidden && !menu.contains(event.target) && !toggleButton.contains(event.target)) {
+        setMenuOpen(false);
+      }
+    };
+
+    document.addEventListener('click', closeOnOutside);
+    document.addEventListener('focusin', closeOnOutside);
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !menu.hidden) {
+        setMenuOpen(false);
+        toggleButton.focus();
+      }
+    });
+  }
+})();
 
 /* eslint-disable */
 var clipboard = new ClipboardJS('.btn-clipboard');
