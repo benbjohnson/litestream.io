@@ -74,8 +74,9 @@ aws s3 cp /path/to/backup.gz s3://mybucket/backup-`date +%d%H`.gz
 
 It's recommended to call a "dead man" service after performing your backup. This
 ensures that you will be notified if your backups stop working for any reason.
-[Dead Man's Snitch](https://deadmanssnitch.com/) is one such service although
-others also exist.
+[Dead Man's Snitch](https://deadmanssnitch.com/) and
+[WatchCron](https://watchcron.com/) are two such services although others also
+exist.
 
 
 ### Restoring & testing backups
