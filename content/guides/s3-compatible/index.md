@@ -639,6 +639,35 @@ dbs:
 - Create access keys under **Object Storage** in the
   [Hippius console](https://docs.hippius.com/use/console/s3)
 
+### CDNTR Object Storage
+
+[CDNTR Object Storage](https://cdn.com.tr/en/features/object-storage) provides
+S3-compatible object storage hosted in Türkiye.
+
+**Configuration:**
+
+```yaml
+dbs:
+  - path: /path/to/db
+    replica:
+      type: s3
+      bucket: mybucket
+      path: db
+      endpoint: s3.cdn.com.tr
+      region: cdn-tr
+      access-key-id: ${CDNTR_ACCESS_KEY}
+      secret-access-key: ${CDNTR_SECRET_KEY}
+```
+
+**Notes:**
+
+- Single endpoint: `s3.cdn.com.tr`
+- Region is `cdn-tr`
+- Uses path-style URLs, which Litestream uses automatically when an `endpoint`
+  is set
+- Create a bucket and an access key under **Platforms → Object Storage** in the
+  [CDNTR panel](https://cdn.com.tr/en)
+
 ## Provider Compatibility Matrix
 
 The following table summarizes configuration requirements for each provider.
@@ -663,6 +692,7 @@ automatically configured in Litestream v0.5.0+ based on the endpoint URL.
 | Tigris | Yes | `auto` | No | ✓ |
 | Filebase | Yes | `us-east-1` | Auto | ✓ |
 | Hippius | Yes | Optional | No | — |
+| CDNTR Object Storage | Yes | Optional | No | — |
 
 ## Advanced Configuration Options
 
